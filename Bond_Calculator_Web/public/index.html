@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f8">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/bond-180.png">
+  <title>Bond Calculator SA</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: #f7f5f8;
+      color: #2d2733;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 760px; margin: auto; padding: clamp(16px, 5vw, 40px) 14px; }
+    h1, h2 { margin: 0; line-height: 1.2; }
+    h1 { margin-bottom: 20px; font-size: clamp(1.8rem, 7vw, 2.6rem); letter-spacing: -.035em; }
+    h2 { font-size: 1.15rem; }
+    section, form, article {
+      margin: 0 0 16px;
+      padding: clamp(16px, 4vw, 24px);
+      border: 1px solid #ded6e2;
+      border-radius: 18px;
+      background: white;
+    }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .results { align-items: start; gap: 0 14px; }
+    label { display: block; font-weight: 650; }
+    input, button { font: inherit; min-height: 48px; border-radius: 10px; }
+    input {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 9px 12px;
+      border: 1px solid #807386;
+      background: #fcfafc;
+      color: inherit;
+    }
+    button {
+      padding: 8px 14px;
+      border: 1px solid #62506e;
+      background: #62506e;
+      color: white;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    .secondary { background: white; color: #62506e; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #bond-form h2 { margin-bottom: 16px; }
+    #bond-form button { width: 100%; margin-top: 8px; }
+    .prime-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #bond-form .prime-options button { padding-inline: 4px; }
+    .prime-options button[aria-pressed="true"] { background: #eee7f2; }
+    #prime-adjustment { margin-top: 10px; }
+    #bond-form button[type="submit"] { margin-top: 18px; }
+    #rates { margin-top: 14px; }
+    #rates > div { padding: 10px 12px; border-radius: 10px; background: #f7f5f8; }
+    .note, small { color: #5d5265; }
+    .note { font-size: .875rem; }
+    section .note, #error { margin-bottom: 0; }
+    #status:empty { display: none; }
+    #scenario-actions { margin-bottom: 16px; }
+    #comparison { background: #eee7f2; }
+    #error { color: #a32424; }
+    article { overflow-wrap: anywhere; scroll-margin-top: 14px; }
+    dl, ul { margin-bottom: 0; }
+    dt { margin-top: 9px; }
+    dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .repayment {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #eee7f2;
+      color: #62506e;
+    }
+    .repayment dt { margin: 0; }
+    .repayment dd { font-size: clamp(1.55rem, 6vw, 2.15rem); line-height: 1.25; }
+    :focus-visible, #current-result:focus { outline: 3px solid #775a89; outline-offset: 3px; }
+    a { color: #62506e; }
+    @media (min-width: 600px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 599px) {
+      .actions button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bond Calculator SA</h1>
+
+    <form id="bond-form" aria-labelledby="form-heading">
+      <h2 id="form-heading">Bond details</h2>
+      <div class="grid">
+        <label>Property price (R)
+          <input id="price" type="number" inputmode="decimal" min="0.01" step="0.01" value="1000000" required>
+        </label>
+        <label>Deposit (R)
+          <input id="deposit" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+        </label>
+        <div>
+          <label>Annual bond interest rate (%)
+            <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="any" required>
+          </label>
+          <div class="prime-options" role="group" aria-label="Rate relative to prime">
+            <button type="button" class="secondary" data-prime-mode="prime" aria-pressed="false" disabled>Prime</button>
+            <button type="button" class="secondary" data-prime-mode="plus" aria-pressed="false" disabled>Prime +</button>
+            <button type="button" class="secondary" data-prime-mode="minus" aria-pressed="false" disabled>Prime −</button>
+          </div>
+          <label id="prime-adjustment" hidden>Adjustment (percentage points)
+            <input id="prime-offset" type="number" inputmode="decimal" min="0" step="any" value="0.25" required disabled>
+          </label>
+        </div>
+        <label>Bond term (years)
+          <input id="years" type="number" inputmode="numeric" min="1" max="50" step="1" value="20" required>
+        </label>
+        <label>Extra monthly payment (R)
+          <input id="extra" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+        </label>
+      </div>
+      <button type="submit">Calculate repayments</button>
+      <p id="error" role="alert" hidden></p>
+    </form>
+
+    <div class="grid results" aria-label="Repayment estimates" aria-live="polite">
+      <article id="current-result" tabindex="-1" hidden></article>
+      <article id="saved-result" hidden></article>
+    </div>
+
+    <article id="comparison" aria-live="polite" hidden></article>
+    <div class="actions" id="scenario-actions">
+      <button id="save" hidden class="secondary" type="button" disabled>Save this scenario</button>
+      <button id="remove" class="secondary" type="button" hidden>Remove saved scenario</button>
+    </div>
+    <p id="status" role="status"></p>
+
+    <section aria-labelledby="rates-heading">
+      <h2 id="rates-heading">South African benchmark rates</h2>
+      <div class="grid" id="rates" hidden>
+        <div>Repo rate <strong id="repo-value"></strong><br><small id="repo-date"></small></div>
+        <div>Prime lending rate <strong id="prime-value"></strong><br><small id="prime-date"></small></div>
+      </div>
+      <p id="rate-status" role="status">Checking the Reserve Bank feed…</p>
+      <button id="refresh" type="button" class="secondary">Refresh rates</button>
+      <p class="note">
+        Your bank may quote a different rate.
+        <a href="https://www.resbank.co.za/en/home/what-we-do/statistics/key-statistics/current-market-rates">South African Reserve Bank</a>
+      </p>
+    </section>
+
+    <p class="note">Estimates assume a constant interest rate and monthly payments. Bank fees and transfer costs are excluded.</p>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const form = byId("bond-form");
+    const currency = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" });
+    const rateFormat = new Intl.NumberFormat("en-ZA", { minimumFractionDigits: 2 });
+    const storageKey = "bond-calculator-sa-scenario";
+    const fieldIds = ["price", "deposit", "rate", "years", "extra"];
+    let current = null;
+    let saved = null;
+    let primeRate = null;
+    let primeMode = "prime";
+    const rateInput = byId("rate");
+    const offsetInput = byId("prime-offset");
+    const primeButtons = document.querySelectorAll("[data-prime-mode]");
+
+    function validScenario(scenario) {
+      return scenario && fieldIds.every(id => Number.isFinite(scenario[id])) &&
+        scenario.price > 0 && scenario.deposit >= 0 && scenario.deposit < scenario.price &&
+        scenario.rate >= 0 && scenario.rate <= 100 &&
+        Number.isInteger(scenario.years) && scenario.years >= 1 && scenario.years <= 50 &&
+        scenario.extra >= 0;
+    }
+
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey));
+      if (validScenario(stored)) saved = stored;
+    } catch {
+      // Calculations still work when browser storage is unavailable.
+    }
+
+    function duration(months) {
+      const years = Math.floor(months / 12);
+      const remaining = months % 12;
+      const parts = [];
+      if (years) parts.push(`${years} ${years === 1 ? "year" : "years"}`);
+      if (remaining) parts.push(`${remaining} ${remaining === 1 ? "month" : "months"}`);
+      return parts.join(" ") || "0 months";
+    }
+
+    function calculate({ price, deposit, rate, years, extra }) {
+      const principal = price - deposit;
+      const monthlyRate = rate / 1200;
+      const term = years * 12;
+      const instalment = monthlyRate === 0
+        ? principal / term
+        : principal * (monthlyRate / -Math.expm1(-term * Math.log1p(monthlyRate)));
+      const standardInterest = Math.max(0, instalment * term - principal);
+      const payment = Math.min(instalment + extra, principal * (1 + monthlyRate));
+      let interest = standardInterest;
+      let months = term;
+
+      if (extra > 0) {
+        let balance = principal;
+        interest = 0;
+        months = 0;
+        while (balance > 0 && months < term) {
+          const monthlyInterest = balance * monthlyRate;
+          const amountDue = balance + monthlyInterest;
+          balance = amountDue - Math.min(payment, amountDue);
+          interest += monthlyInterest;
+          months += 1;
+        }
+      }
+
+      return { principal, instalment, standardInterest, payment, interest, months, term };
+    }
+
+    function element(tag, content) {
+      const node = document.createElement(tag);
+      node.textContent = content;
+      return node;
+    }
+
+    function renderScenario(container, title, scenario) {
+      container.hidden = !scenario;
+      if (!scenario) return;
+
+      const result = calculate(scenario);
+      const details = document.createElement("dl");
+      const repayment = document.createElement("div");
+      repayment.className = "repayment";
+      repayment.append(
+        element("dt", "Standard monthly instalment"),
+        element("dd", currency.format(result.instalment))
+      );
+      details.append(repayment);
+      const rows = [
+        ["Property price", currency.format(scenario.price)],
+        ["Deposit", currency.format(scenario.deposit)],
+        ["Annual bond rate", `${rateFormat.format(scenario.rate)}%`],
+        ["Loan amount", currency.format(result.principal)],
+        ["Monthly payment including extra", currency.format(result.payment)],
+        ["Interest without extra payments", currency.format(result.standardInterest)],
+        ["Interest including extra payments", currency.format(result.interest)],
+        ["Interest saved", currency.format(Math.max(0, result.standardInterest - result.interest))],
+        ["Estimated payoff time", duration(result.months)],
+        ["Time saved", duration(result.term - result.months)]
+      ];
+
+      for (const [label, value] of rows) {
+        details.append(element("dt", label), element("dd", value));
+      }
+      container.replaceChildren(element("h2", title), details);
+    }
+
+    function moneyDifference(currentAmount, savedAmount, label) {
+      const cents = Math.round(currentAmount * 100) - Math.round(savedAmount * 100);
+      if (!cents) return `Same ${label}`;
+      return `${currency.format(Math.abs(cents) / 100)} ${cents < 0 ? "less" : "more"} in ${label}`;
+    }
+
+    function renderResults() {
+      renderScenario(byId("current-result"), "Current scenario", current);
+      renderScenario(byId("saved-result"), "Saved scenario", saved);
+      byId("save").hidden = !current;
+      byId("save").disabled = !current;
+      byId("scenario-actions").hidden = !current && !saved;
+      byId("save").textContent = saved ? "Replace saved scenario" : "Save this scenario";
+      byId("remove").hidden = !saved;
+
+      const comparison = byId("comparison");
+      comparison.hidden = !current || !saved;
+      if (comparison.hidden) return;
+
+      const first = calculate(current);
+      const second = calculate(saved);
+      const months = first.months - second.months;
+      const lines = [
+        moneyDifference(first.payment, second.payment, "monthly payment"),
+        moneyDifference(first.interest, second.interest, "total interest"),
+        months === 0 ? "Same payoff time" :
+          `Bond paid off ${duration(Math.abs(months))} ${months < 0 ? "earlier" : "later"}`
+      ];
+      const list = document.createElement("ul");
+      list.append(...lines.map(line => element("li", line)));
+      comparison.replaceChildren(element("h2", "Difference from saved scenario"), list);
+    }
+
+    form.addEventListener("input", () => {
+      current = null;
+      byId("error").hidden = true;
+      byId("status").textContent = "";
+      renderResults();
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const scenario = Object.fromEntries(fieldIds.map(id => [id, Number(byId(id).value)]));
+      if (!validScenario(scenario)) {
+        byId("error").textContent = "Check the inputs. The deposit must be smaller than the property price.";
+        byId("error").hidden = false;
+        return;
+      }
+      byId("error").hidden = true;
+      current = scenario;
+      renderResults();
+      byId("current-result").focus();
+    });
+
+    byId("save").addEventListener("click", () => {
+      if (!current) return;
+      saved = current;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+        byId("status").textContent = "Scenario saved on this device.";
+      } catch {
+        byId("status").textContent = "Scenario saved for this session only.";
+      }
+      renderResults();
+    });
+
+    byId("remove").addEventListener("click", () => {
+      saved = null;
+      try {
+        localStorage.removeItem(storageKey);
+        byId("status").textContent = "Saved scenario removed.";
+      } catch {
+        byId("status").textContent = "Scenario removed for this session only.";
+      }
+      renderResults();
+    });
+
+    function updatePrimeSelection() {
+      const usesOffset = primeMode === "plus" || primeMode === "minus";
+      byId("prime-adjustment").hidden = !usesOffset;
+      offsetInput.disabled = !usesOffset;
+      for (const button of primeButtons) {
+        button.setAttribute("aria-pressed", String(primeRate !== null && button.dataset.primeMode === primeMode));
+      }
+
+      if (primeMode === "manual" || primeRate === null) return;
+
+      const adjustment = usesOffset ? Number(offsetInput.value) : 0;
+      const direction = primeMode === "minus" ? -1 : 1;
+      const rate = Number((primeRate + direction * adjustment).toFixed(10));
+      offsetInput.setCustomValidity("");
+      const valid = (!usesOffset || offsetInput.validity.valid) && rate >= 0 && rate <= 100;
+      if (usesOffset && (rate < 0 || rate > 100)) {
+        offsetInput.setCustomValidity("Choose an adjustment that keeps the annual rate between 0% and 100%.");
+      }
+      rateInput.value = valid ? rate : "";
+    }
+
+    async function refreshRates() {
+      byId("refresh").disabled = true;
+      for (const button of primeButtons) button.disabled = true;
+      byId("rate-status").textContent = "Checking the Reserve Bank feed…";
+
+      try {
+        const response = await fetch("/api/rates", { cache: "no-store" });
+        if (!response.ok) throw new Error("Rate feed unavailable");
+        const { repo, prime } = await response.json();
+
+        for (const [id, entry] of [["repo", repo], ["prime", prime]]) {
+          byId(`${id}-value`).textContent = `${rateFormat.format(entry.value)}%`;
+          byId(`${id}-date`).textContent = `SARB observation: ${entry.date}`;
+        }
+
+        if (!Number.isFinite(prime.value) || prime.value < 0 || prime.value > 100) {
+          throw new Error("Invalid prime rate");
+        }
+        primeRate = prime.value;
+        const previousRate = rateInput.value;
+        updatePrimeSelection();
+        if (rateInput.value !== previousRate) form.dispatchEvent(new Event("input"));
+        byId("rates").hidden = false;
+        byId("rate-status").textContent =
+          `Feed checked ${new Date().toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })} (SAST).`;
+      } catch {
+        byId("rate-status").textContent = primeRate === null
+          ? "Could not fetch rates. Enter your bank’s quoted rate or try refreshing."
+          : "Refresh failed. The previously fetched rates are shown. Check the observation dates before using them.";
+      } finally {
+        byId("refresh").disabled = false;
+        for (const button of primeButtons) button.disabled = primeRate === null;
+      }
+    }
+
+    byId("refresh").addEventListener("click", refreshRates);
+    rateInput.addEventListener("input", () => {
+      primeMode = "manual";
+      updatePrimeSelection();
+    });
+    offsetInput.addEventListener("input", updatePrimeSelection);
+    for (const button of primeButtons) {
+      button.addEventListener("click", () => {
+        primeMode = button.dataset.primeMode;
+        updatePrimeSelection();
+        form.dispatchEvent(new Event("input"));
+        if (!offsetInput.disabled) offsetInput.focus();
+      });
+    }
+
+    renderResults();
+    refreshRates();
+  </script>
+</body>
+</html>

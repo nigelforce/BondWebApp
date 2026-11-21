@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-ZA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bond Calculator SA launch checklist</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f7f5f8; color: #282332; font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 42rem; margin: auto; padding: 2rem 1rem; }
+  h1 { line-height: 1.15; margin: .4rem 0; }
+  section { background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #e0d9e7; border-radius: .8rem; }
+  h2 { font-size: 1.2rem; margin: 0 0 .4rem; }
+  label { display: flex; gap: .65rem; align-items: flex-start; padding: .65rem 0; min-height: 44px; cursor: pointer; }
+  label + label { border-top: 1px solid #eee9f1; }
+  input { accent-color: #604b72; width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; flex: none; }
+  progress { display: block; width: 100%; accent-color: #604b72; }
+</style>
+<main>
+  <h1>Bond Calculator SA launch checklist</h1>
+  <p id="summary" role="status"></p>
+  <progress aria-label="Launch progress"></progress>
+  <section>
+    <h2>Online preview</h2>
+    <label><input type="checkbox" id="package" checked>Package the calculator, home-screen icons and hosted rates endpoint</label>
+    <label><input type="checkbox" id="host">Deploy an HTTPS preview</label>
+    <label><input type="checkbox" id="rates">Check live prime and confirm manual entry works if the feed goes down</label>
+  </section>
+  <section>
+    <h2>Device checks</h2>
+    <label><input type="checkbox" id="iphone">iPhone Safari — add the shortcut, launch it and calculate a repayment</label>
+    <label><input type="checkbox" id="android">Android Chrome — add the shortcut, launch it and calculate a repayment</label>
+    <label><input type="checkbox" id="tablet">iPad Safari and Windows Edge — check layout, prime adjustments and saved scenarios</label>
+  </section>
+  <section>
+    <h2>Checkout and launch</h2>
+    <label><input type="checkbox" id="price">Confirm sale price and activate a Paystack merchant account</label>
+    <label><input type="checkbox" id="checkout">Build test checkout and verify payment on the server</label>
+    <label><input type="checkbox" id="access">Verify that buyers can regain access on another device</label>
+    <label><input type="checkbox" id="failures">Test cancelled payments, duplicate notifications and unpaid access</label>
+    <label><input type="checkbox" id="live">Enable live checkout, verify a purchase and publish the sales link</label>
+  </section>
+</main>
+<script>
+  const boxes = [...document.querySelectorAll('input[type="checkbox"]')];
+  const progress = document.querySelector('progress');
+  const summary = document.getElementById('summary');
+  const key = 'bond-calculator-launch-checklist-v1';
+  let savesProgress = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved) boxes.forEach(box => { box.checked = saved.includes(box.id); });
+  } catch {
+    savesProgress = false;
+  }
+  function update() {
+    const checked = boxes.filter(box => box.checked).map(box => box.id);
+    try {
+      localStorage.setItem(key, JSON.stringify(checked));
+    } catch {
+      savesProgress = false;
+    }
+    progress.max = boxes.length;
+    progress.value = checked.length;
+    const note = savesProgress ? 'Progress is saved in this browser.' : 'This browser could not save progress.';
+    summary.textContent = checked.length + ' of ' + boxes.length + ' complete. ' + note;
+  }
+  boxes.forEach(box => box.addEventListener('change', update));
+  update();
+</script>
+</html>
