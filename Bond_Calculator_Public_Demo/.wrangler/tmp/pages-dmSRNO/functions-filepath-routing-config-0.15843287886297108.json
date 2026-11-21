@@ -1,0 +1,13 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/rates",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/rates.js:onRequestGet"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
