@@ -43,8 +43,7 @@ export async function onRequestPost({ request, env }) {
     return reply({ message: "Open the main paid account page to test checkout." }, 403);
   }
   const secret = env.PAYSTACK_TEST_SECRET_KEY;
-  const tester = env.PAYSTACK_TEST_EMAIL?.trim().toLowerCase();
-  if (!secret?.startsWith("sk_test_") || !tester) {
+  if (!secret?.startsWith("sk_test_")) {
     return reply({ message: "Test checkout is unavailable." }, 503);
   }
   const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
@@ -52,8 +51,8 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const buyer = await lookupBuyer(token);
-    if (!buyer?.emailVerified || !buyer.localId || buyer.email?.toLowerCase() !== tester) {
-      return reply({ message: "Test checkout is limited to the authorised verified email." }, 403);
+    if (buyer?.emailVerified !== true || buyer.disabled || !buyer.localId || !buyer.email) {
+      return reply({ message: "Sign in with a verified email address to use test checkout." }, 403);
     }
     const input = await request.json().catch(() => null);
     if (!["start", "verify"].includes(input?.action)) return reply({ message: "Invalid checkout request." }, 400);

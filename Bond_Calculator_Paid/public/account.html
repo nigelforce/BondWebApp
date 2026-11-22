@@ -30,14 +30,20 @@
 
     <p id="checkout-link" hidden><a href="https://bond-calculator-sa-paid.pages.dev/account">Go to R25 test checkout</a></p>
 
+    <div id="entry-options" class="actions" hidden>
+      <button id="begin-purchase" type="button">Pay R25</button>
+      <button id="begin-signin" type="button" class="secondary">Sign in</button>
+    </div>
+
     <form id="account" hidden>
       <label for="email">Email address</label>
       <input id="email" type="email" autocomplete="email" required>
       <label for="password">Password</label>
       <input id="password" type="password" autocomplete="current-password" required>
       <div class="actions">
-        <button type="submit" value="signin">Sign in</button>
-        <button type="submit" value="signup" class="secondary">Create account</button>
+        <button id="submit-signin" type="submit" value="signin">Sign in</button>
+        <button id="submit-signup" type="submit" value="signup">Create account</button>
+        <button type="button" id="switch-entry" class="secondary">Already have an account? Sign in</button>
         <button type="button" id="reset" class="secondary">Reset password</button>
       </div>
     </form>
@@ -104,11 +110,19 @@
 
       const callback = new URLSearchParams(location.search);
       let reference = callback.get("reference") || callback.get("trxref") || "";
+      let entryMode = callback.get("purchase") === "1" ? "signup" : reference ? "signin" : "";
       if (reference) history.replaceState(null, "", location.pathname);
       const previousReference = user => "bond-test-reference:" + user.uid;
 
       function render(user) {
-        form.hidden = Boolean(user);
+        const signingUp = entryMode === "signup";
+        form.hidden = Boolean(user) || !entryMode;
+        byId("entry-options").hidden = Boolean(user) || Boolean(entryMode);
+        byId("submit-signup").hidden = !signingUp;
+        byId("submit-signin").hidden = signingUp;
+        byId("reset").hidden = signingUp;
+        byId("switch-entry").textContent = signingUp ? "Already have an account? Sign in" : "Pay R25";
+        password.autocomplete = signingUp ? "new-password" : "current-password";
         byId("checkout").hidden = true;
         if (!user) {
           byId("buyer-code").value = "";
@@ -125,7 +139,9 @@
         byId("verification").hidden = !user || user.emailVerified;
         byId("signout").hidden = !user;
         if (!user) {
-          state.textContent = "Create an account or sign in to verify your email.";
+          state.textContent = signingUp
+            ? "Create an account and verify your email to continue to the R25 checkout."
+            : entryMode ? "Sign in to your account." : "Unlock all calculator values for a once-off R25.";
         } else if (user.emailVerified) {
           state.textContent = "Checking calculator access…";
         } else {
@@ -223,6 +239,18 @@
       byId("open-calculator").addEventListener("click", () => run(() => openCalculator(auth.currentUser)));
       byId("pay").addEventListener("click", () => run(() => checkout("start", true)));
       byId("verify-payment").addEventListener("click", () => run(() => checkout("verify", true)));
+      function selectEntry(mode) {
+        entryMode = mode;
+        password.value = "";
+        feedback.textContent = "";
+        render(null);
+        email.focus();
+      }
+
+      byId("begin-purchase").addEventListener("click", () => selectEntry("signup"));
+      byId("begin-signin").addEventListener("click", () => selectEntry("signin"));
+      byId("switch-entry").addEventListener("click", () => selectEntry(entryMode === "signup" ? "signin" : "signup"));
+
       let signingIn = false;
       onAuthStateChanged(auth, user => {
         render(user);
@@ -232,7 +260,7 @@
         event.preventDefault();
         const address = email.value.trim();
         const secret = password.value;
-        const signup = event.submitter?.value === "signup";
+        const signup = entryMode === "signup";
         password.value = "";
         run(async () => {
           if (signup) {
@@ -282,6 +310,7 @@
       }));
       byId("signout").addEventListener("click", () => run(async () => {
         reference = "";
+        entryMode = "";
         await signOut(auth);
       }));
     }
