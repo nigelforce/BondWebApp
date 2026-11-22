@@ -106,6 +106,7 @@
           byId("calculator-code").value = "";
           byId("order-reference").textContent = "";
           byId("order-result").hidden = true;
+          byId("access-link").hidden = false;
           byId("pay").hidden = false;
         }
         if (user?.emailVerified) {
@@ -163,6 +164,7 @@
         byId("calculator-code").value = data.code;
         byId("order-reference").textContent = "Reference: " + reference;
         byId("order-result").hidden = false;
+        byId("access-link").hidden = true;
         byId("pay").hidden = true;
         byId("verify-payment").hidden = true;
         feedback.textContent = "Test payment confirmed.";
