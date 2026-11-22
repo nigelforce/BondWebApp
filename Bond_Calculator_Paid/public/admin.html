@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin | Bond Calculator SA</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #f7f4fa; color: #282232; font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    header p { margin: 0; color: #5f506c; }
+    h1 { margin: .25rem 0; font-size: clamp(1.75rem, 4vw, 2.6rem); line-height: 1.2; }
+    h2 { margin: 0; font-size: 1.25rem; }
+    .panel, .summary div { background: white; border: 1px solid #e4dbe9; border-radius: 1rem; padding: 1.25rem; }
+    form { max-width: 26rem; }
+    label { display: block; margin: .75rem 0 .25rem; font-weight: 650; }
+    input, button { font: inherit; border: 1px solid #695577; border-radius: .5rem; min-height: 44px; padding: .5rem .75rem; }
+    input { width: 100%; }
+    button { background: #594468; color: white; cursor: pointer; }
+    button:disabled { opacity: .7; cursor: wait; }
+    .secondary { background: white; color: #594468; }
+    form button { margin-top: 1rem; }
+    :focus-visible { outline: 3px solid #8059a5; outline-offset: 3px; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+    dt { color: #5f506c; }
+    dd { margin: 0; font-size: 1.65rem; font-weight: 700; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+    th, td { border-bottom: 1px solid #e4dbe9; padding: .75rem; vertical-align: top; }
+    th { white-space: nowrap; }
+    td:first-child, td:nth-child(2) { overflow-wrap: anywhere; min-width: 11rem; }
+    #status { min-height: 1.5em; color: #5f506c; }
+  </style>
+  <script type="module" src="/admin-dashboard.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p>Bond Calculator SA</p>
+        <h1>Payments admin</h1>
+      </div>
+      <button id="signout" type="button" class="secondary" hidden>Sign out</button>
+    </header>
+    <p id="status" role="status">Loading sign-in…</p>
+    <form id="signin" class="panel" hidden>
+      <h2>Admin sign-in</h2>
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+    </form>
+    <section id="dashboard" hidden>
+      <dl class="summary">
+        <div><dt>Test checkouts</dt><dd id="total"></dd></div>
+        <div><dt>Confirmed</dt><dd id="confirmed"></dd></div>
+        <div><dt>Unconfirmed</dt><dd id="unconfirmed"></dd></div>
+      </dl>
+      <section class="panel">
+        <header>
+          <h2 id="recent">Recent test checkouts</h2>
+          <button id="refresh" type="button" class="secondary">Refresh</button>
+        </header>
+        <p id="count"></p>
+        <div id="table-scroll" class="table-scroll" role="region" aria-labelledby="recent" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Reference</th><th scope="col">Buyer</th><th scope="col">Status</th><th scope="col">Created (SAST)</th><th scope="col">Confirmed (SAST)</th></tr></thead>
+            <tbody id="payments"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+    <noscript>Enable JavaScript to use the admin panel.</noscript>
+  </main>
+</body>
+</html>

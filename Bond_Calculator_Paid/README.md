@@ -1,23 +1,23 @@
-# Bond Calculator SA Paystack sandbox
+# Bond Calculator SA payments admin
 
-Copy this package's public and functions folders into G:\BondWebApp\Bond_Calculator_Paid. Merge the folders and replace public\account.html. Keep functions\index.js, calculator-page.js, your Wrangler config, and the existing assets. Copy checkout-schema.sql into the paid project's root folder.
+This add-on shows counts and the latest 50 Paystack test checkouts using the existing `BUYER_ACCESS` D1 binding and `test_checkout` table. A confirmed row records a payment verified by the calculator checkout. Unconfirmed rows include incomplete attempts and payments the calculator has yet to verify. Dates are shown in South African time.
 
-In PowerShell:
+## Install on Windows
+
+1. Extract this ZIP. Merge its `public` and `functions` folders into `G:\BondWebApp\Bond_Calculator_Paid`. It adds three files and does not replace buyer files.
+2. In Firebase Console, open the `bond-calculator-sa` project, then **Authentication → Users**. Copy the **User UID** for the verified email/password account you want to use as admin. The UID is the account identifier, not the email or password.
+3. Run the following in PowerShell. When Wrangler asks for the secret value, paste that UID. Run deployment after the first command succeeds.
 
 ```powershell
 Set-Location -LiteralPath 'G:\BondWebApp\Bond_Calculator_Paid' -ErrorAction Stop
-npx.cmd wrangler pages secret put PAYSTACK_TEST_EMAIL --project-name bond-calculator-sa-paid
-```
-
-At the prompt, enter the exact email you verified on the paid signup page. Keep PAYSTACK_TEST_SECRET_KEY as the test key already uploaded.
-
-Run these commands one at a time. Continue after each succeeds.
-
-```powershell
-npx.cmd wrangler d1 execute bond-buyer-access --remote --file .\checkout-schema.sql
+npx.cmd wrangler pages secret put ADMIN_FIREBASE_UID --project-name bond-calculator-sa-paid
 npx.cmd wrangler pages deploy public --project-name bond-calculator-sa-paid --branch main
 ```
 
-Sign in at https://bond-calculator-sa-paid.pages.dev/account with the verified test email. Click Pay R25 in Test Mode. Use a test card from https://paystack.com/docs/payments/test-payments/ and finish checkout. When you return, the page checks the transaction. If confirmation is pending, click Check test payment. Copy the code and use it at https://bond-calculator-sa-paid.pages.dev/. Keep the code private.
+The test checkout must already be installed. This add-on requires no new database schema or Paystack key. If the paid project uses a custom `public/_routes.json` with a restricted include list, ensure `/api/admin-payments` is included and not excluded.
 
-The account page shows the code. This sandbox has no webhook or email delivery for purchase codes and only permits the chosen verified tester to initiate payments. The code unlocks the existing calculator, so revoke the test code before a live launch. Preserve the same test API key for the duration of the test.
+## Check after deploying
+
+- Open https://bond-calculator-sa-paid.pages.dev/admin and sign in with the configured Firebase account. Confirm the checkout list appears.
+- Try a different account you control. It should receive an access-denied message and no payment data.
+- Reloading the admin page requires sign-in again. The admin session stays in memory and is separate from the buyer page session.
