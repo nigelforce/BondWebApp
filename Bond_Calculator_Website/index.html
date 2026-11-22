@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Estimate your monthly home loan repayment with Bond Calculator SA. Try the free South African bond calculator.">
+<meta name="theme-color" content="#f6f2f8">
+<title>Bond Calculator SA</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #292037; background: #f6f2f8; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1100px, 100% - 3rem); margin-inline: auto; }
+header, footer { padding-block: 1.7rem; }
+.brand { font-weight: 750; }
+main { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: clamp(2rem, 7vw, 7rem); padding-block: clamp(3rem, 12vw, 9rem); }
+h1 { font-size: clamp(3rem, 6vw, 5.5rem); line-height: .98; letter-spacing: -.07em; max-width: 12ch; margin: 0 0 1.5rem; }
+p { line-height: 1.6; }
+.intro { max-width: 40ch; font-size: 1.125rem; color: #554963; margin-bottom: 1.75rem; }
+.button { display: inline-block; padding: .85rem 1.2rem; background: #51385f; color: white; border-radius: .55rem; font-weight: 700; text-decoration: none; }
+.button:hover { background: #382543; }
+a:focus-visible { outline: 3px solid #51385f; outline-offset: 4px; }
+.card { background: #fff; border: 1px solid #dfd4e6; border-radius: 1.25rem; padding: clamp(1.3rem, 4vw, 2.25rem); box-shadow: 0 14px 45px #3b244611; }
+h2 { font-size: 1.125rem; margin: 0; }
+dl { margin: 1.25rem 0; }
+dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; padding-block: .7rem; border-bottom: 1px solid #eee8f1; }
+dd { margin: 0; font-weight: 650; }
+.result { background: #ede4f1; border-radius: .75rem; padding: 1rem; }
+.result strong { display: block; font-size: clamp(1.7rem, 4vw, 2.55rem); letter-spacing: -.04em; }
+.note { font-size: .875rem; color: #554963; margin-bottom: 0; }
+footer { border-top: 1px solid #dfd4e6; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; justify-content: space-between; font-size: .9rem; }
+footer a { color: #51385f; overflow-wrap: anywhere; }
+@media (max-width: 680px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="wrap"><span class="brand">Bond Calculator SA</span></header>
+<main class="wrap">
+<section>
+<h1>What could your bond cost?</h1>
+<p class="intro">Estimate your monthly home loan repayment in rand. Enter the property price, deposit and bond term to see what you could pay each month.</p>
+<a class="button" href="https://bond-calculator-sa.pages.dev/">Try the free calculator</a>
+<p class="note">Full calculator access for a once-off R25 is coming soon.</p>
+</section>
+<section class="card" aria-labelledby="example">
+<h2 id="example">Example repayment</h2>
+<dl>
+<div><dt>Loan amount</dt><dd>R1&nbsp;000&nbsp;000</dd></div>
+<div><dt>Annual interest rate</dt><dd>10.75%</dd></div>
+<div><dt>Bond term</dt><dd>20 years</dd></div>
+</dl>
+<div class="result">Estimated monthly repayment <strong>R10&nbsp;152,29</strong></div>
+<p class="note">Illustrative rate. Excludes fees and insurance.</p>
+</section>
+</main>
+<footer class="wrap"><span>Built by howard testlabs</span><a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a></footer>
+</body>
+</html>
