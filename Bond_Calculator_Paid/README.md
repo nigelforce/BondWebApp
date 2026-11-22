@@ -1,23 +1,23 @@
-# Bond Calculator SA payments admin
+# Bond Calculator SA admin email resend
 
-This add-on shows counts and the latest 50 Paystack test checkouts using the existing `BUYER_ACCESS` D1 binding and `test_checkout` table. A confirmed row records a payment verified by the calculator checkout. Unconfirmed rows include incomplete attempts and payments the calculator has yet to verify. Dates are shown in South African time.
+This upgrade adds **Resend code** to confirmed Paystack test rows in the existing admin panel. It sends the existing registered test code to the original checkout email. It records each attempt and the email provider's response in D1. It does not mint a replacement code, change the order, or send an SMS.
 
-## Install on Windows
+## Set up and deploy
 
-1. Extract this ZIP. Merge its `public` and `functions` folders into `G:\BondWebApp\Bond_Calculator_Paid`. It adds three files and does not replace buyer files.
-2. In Firebase Console, open the `bond-calculator-sa` project, then **Authentication → Users**. Copy the **User UID** for the verified email/password account you want to use as admin. The UID is the account identifier, not the email or password.
-3. Run the following in PowerShell. When Wrangler asks for the secret value, paste that UID. Run deployment after the first command succeeds.
+1. In Resend, verify a sending domain you control and create a sending API key. Choose a sender address on that verified domain.
+2. Extract the ZIP. Merge the `public` and `functions` folders into `G:\BondWebApp\Bond_Calculator_Paid`, replacing the existing admin files. Copy `admin-resend-schema.sql` to that project's root.
+3. Run these PowerShell commands one at a time. At the first secret prompt, paste your Resend API key. At the second, enter your verified sender email address. Continue after each command succeeds.
 
 ```powershell
 Set-Location -LiteralPath 'G:\BondWebApp\Bond_Calculator_Paid' -ErrorAction Stop
-npx.cmd wrangler pages secret put ADMIN_FIREBASE_UID --project-name bond-calculator-sa-paid
+npx.cmd wrangler pages secret put RESEND_API_KEY --project-name bond-calculator-sa-paid
+npx.cmd wrangler pages secret put ACCESS_CODE_FROM_EMAIL --project-name bond-calculator-sa-paid
+npx.cmd wrangler d1 execute bond-buyer-access --remote --file .\admin-resend-schema.sql
 npx.cmd wrangler pages deploy public --project-name bond-calculator-sa-paid --branch main
 ```
 
-The test checkout must already be installed. This add-on requires no new database schema or Paystack key. If the paid project uses a custom `public/_routes.json` with a restricted include list, ensure `/api/admin-payments` is included and not excluded.
+The existing admin UID, D1 binding, and original Paystack test secret are required. The SQL adds an audit table and index. It does not alter buyer or checkout tables.
 
-## Check after deploying
+## Verify
 
-- Open https://bond-calculator-sa-paid.pages.dev/admin and sign in with the configured Firebase account. Confirm the checkout list appears.
-- Try a different account you control. It should receive an access-denied message and no payment data.
-- Reloading the admin page requires sign-in again. The admin session stays in memory and is separate from the buyer page session.
+Open https://bond-calculator-sa-paid.pages.dev/admin, sign in, choose **Resend code** beside your confirmed test checkout and confirm the recipient. Check your inbox and compare the code with the one shown on your account page. An accepted response means the provider accepted the email for delivery. Check the Resend dashboard for delivery details or if the panel reports an unknown result. The endpoint allows one attempt per buyer per minute.

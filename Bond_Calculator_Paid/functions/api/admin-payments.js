@@ -1,3 +1,5 @@
+import { resendCode } from "../lib/admin-resend.js";
+
 const firebaseKey = "AIzaSyBvty0zxAUekqgSBOWGYsK426met1isiAo";
 const productionOrigin = "https://bond-calculator-sa-paid.pages.dev";
 
@@ -42,6 +44,12 @@ export async function onRequestPost({ request, env }) {
       return reply({ message: "This account does not have admin access." }, 403);
     }
 
+    if (request.headers.get("Content-Type")?.startsWith("application/json")) {
+      const input = await request.json().catch(() => null);
+      if (input?.action !== "resend") return reply({ message: "Invalid admin action." }, 400);
+      return await resendCode(input, env, user.localId, reply);
+    }
+
     const db = env.BUYER_ACCESS;
     const [summary, recent] = await db.batch([
       db.prepare(`
@@ -58,6 +66,6 @@ export async function onRequestPost({ request, env }) {
 
     return reply({ summary: summary.results[0], payments: recent.results });
   } catch {
-    return reply({ message: "Payment records could not be loaded. Try again shortly." }, 502);
+    return reply({ message: "The admin request could not be completed. Try again shortly." }, 502);
   }
 }

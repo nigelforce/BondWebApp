@@ -17,7 +17,7 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? value : dateTime.format(date);
 }
 
-function render({ summary, payments }) {
+function render({ summary, payments }, resend) {
   byId("total").textContent = summary.total;
   byId("confirmed").textContent = summary.confirmed;
   byId("unconfirmed").textContent = summary.total - summary.confirmed;
@@ -32,6 +32,16 @@ function render({ summary, payments }) {
       formatDate(payment.created_at), formatDate(payment.paid_at),
     ]) {
       row.insertCell().textContent = value;
+    }
+    const action = row.insertCell();
+    if (payment.paid_at) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.textContent = "Resend code";
+      button.setAttribute("aria-label", "Resend code by email for " + payment.reference);
+      button.addEventListener("click", () => resend(payment, button));
+      action.append(button);
     }
     return row;
   }));
@@ -51,6 +61,33 @@ async function start() {
   }, "bond-admin");
   const auth = firebase.initializeAuth(app, { persistence: firebase.inMemoryPersistence });
   const submit = form.querySelector("button");
+
+  async function resend(payment, button) {
+    const user = auth.currentUser;
+    if (!user || !window.confirm("Email the existing test code to " + payment.email + "?")) return;
+    button.disabled = true;
+    refresh.disabled = true;
+    status.textContent = "Requesting access-code email…";
+    try {
+      const token = await user.getIdToken();
+      if (auth.currentUser !== user) return;
+      const response = await fetch("/api/admin-payments", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend", reference: payment.reference }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (auth.currentUser === user) status.textContent = result.message;
+    } catch {
+      if (auth.currentUser === user) {
+        status.textContent = "Email status is unknown. Check the email provider before retrying.";
+      }
+    } finally {
+      button.disabled = false;
+      refresh.disabled = false;
+    }
+  }
 
   async function loadPayments(user) {
     const token = await user.getIdToken();
@@ -72,7 +109,7 @@ async function start() {
       status.textContent = result.message;
       return;
     }
-    render(result);
+    render(result, resend);
     status.textContent = "";
   }
 
