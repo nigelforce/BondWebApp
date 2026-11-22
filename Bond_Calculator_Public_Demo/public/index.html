@@ -107,6 +107,19 @@
     .locked { display: inline-block; vertical-align: middle; width: 7rem; height: 1rem; border-radius: 3px;
       background: repeating-conic-gradient(#c5b9ce 0% 25%, #e1d8e7 0% 50%) 0 0 / 8px 8px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #schedule summary { color: #62506e; cursor: pointer; font-weight: 700; }
+    #schedule label { margin-bottom: 12px; }
+    #schedule select { font: inherit; color: inherit; margin-left: 6px; min-height: 44px; }
+    .schedule-table { overflow-x: auto; }
+    .schedule-table table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    .schedule-table th, .schedule-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #ded6e2;
+      text-align: right;
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .schedule-table thead { background: #eee7f2; }
     #current-result { max-width: 28rem; margin-top: 16px; }
   </style>
 </head>
@@ -162,6 +175,25 @@
       </dl>
       <p><a href="https://bond-calculator-sa-paid.pages.dev/account">Pay R25 to unlock all values</a></p>
     </article>
+    <section id="schedule" hidden>
+      <details>
+        <summary>View amortisation schedule</summary>
+        <p class="note">Estimated monthly breakdown at the selected rate for the full term, using standard instalments. Extra payments and fees are excluded.</p>
+        <label for="schedule-year">Bond year <select id="schedule-year"></select></label>
+        <div class="schedule-table" role="region" aria-label="Monthly amortisation table" tabindex="0">
+          <table>
+            <thead><tr>
+              <th scope="col">Month</th>
+              <th scope="col">Instalment</th>
+              <th scope="col">Principal</th>
+              <th scope="col">Interest</th>
+              <th scope="col">Balance</th>
+            </tr></thead>
+            <tbody id="schedule-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
     <p class="account-link"><a href="https://bond-calculator-sa-paid.pages.dev/account?signin=1">Already purchased? Sign in</a></p>
   </main>
   <footer class="site-footer">
@@ -175,16 +207,59 @@
     const error = byId("error");
     const currency = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" });
     const percentage = new Intl.NumberFormat("en-ZA", { minimumFractionDigits: 2 });
+    const schedule = byId("schedule");
+    const scheduleYear = byId("schedule-year");
     let prime = null;
+    let scheduleRows = [];
+
+    function renderScheduleYear() {
+      const start = (Number(scheduleYear.value) - 1) * 12;
+      const rows = scheduleRows.slice(start, start + 12).map(([month, ...amounts]) => {
+        const row = document.createElement("tr");
+        const label = document.createElement("th");
+        label.scope = "row";
+        label.textContent = month;
+        row.append(label);
+        for (const amount of amounts) {
+          const cell = row.insertCell();
+          cell.textContent = currency.format(amount);
+        }
+        return row;
+      });
+      byId("schedule-rows").replaceChildren(...rows);
+    }
+
+    function updateSchedule(loan, monthlyRate, months, instalment) {
+      let balance = loan;
+      scheduleRows = Array.from({ length: months }, (_, index) => {
+        const interest = balance * monthlyRate;
+        const principal = index === months - 1 ? balance : Math.min(balance, instalment - interest);
+        balance -= principal;
+        return [index + 1, principal + interest, principal, interest, balance];
+      });
+      scheduleYear.replaceChildren(...Array.from({ length: months / 12 }, (_, index) => {
+        const year = index + 1;
+        return new Option("Year " + year, String(year));
+      }));
+      renderScheduleYear();
+      schedule.hidden = false;
+    }
+
+    function hideResults() {
+      result.hidden = true;
+      schedule.hidden = true;
+    }
+
+    scheduleYear.addEventListener("change", renderScheduleYear);
 
     form.addEventListener("input", () => {
-      result.hidden = true;
+      hideResults();
       error.hidden = true;
     });
 
     form.addEventListener("submit", event => {
       event.preventDefault();
-      result.hidden = true;
+      hideResults();
       error.hidden = true;
       const price = Number(byId("price").value);
       const deposit = Number(byId("deposit").value);
@@ -203,6 +278,7 @@
       byId("result-deposit").textContent = currency.format(deposit);
       byId("result-rate").textContent = percentage.format(prime) + "%";
       byId("result-loan").textContent = currency.format(loan);
+      updateSchedule(loan, monthlyRate, months, instalment);
       result.hidden = false;
       result.focus();
       result.scrollIntoView({ block: "start" });
@@ -217,7 +293,7 @@
         const { prime: entry } = await response.json();
         if (!Number.isFinite(entry?.value) || entry.value < 0 || entry.value > 100 ||
             !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) throw new Error("Invalid prime rate");
-        if (prime !== entry.value) result.hidden = true;
+        if (prime !== entry.value) hideResults();
         prime = entry.value;
         byId("rate").value = prime;
         byId("prime").disabled = false;
