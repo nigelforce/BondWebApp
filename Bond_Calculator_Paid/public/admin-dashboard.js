@@ -30,6 +30,7 @@ function render({ summary, payments }, resend) {
     for (const value of [
       payment.reference, payment.email, payment.paid_at ? "Confirmed" : "Unconfirmed",
       formatDate(payment.created_at), formatDate(payment.paid_at),
+      payment.owner_uid ?? "—", payment.paid_at ? payment.blocked_attempts : "—",
     ]) {
       row.insertCell().textContent = value;
     }

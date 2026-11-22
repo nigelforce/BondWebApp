@@ -1,23 +1,25 @@
-# Bond Calculator SA admin email resend
+# Bond Calculator SA code ownership
 
-This upgrade adds **Resend code** to confirmed Paystack test rows in the existing admin panel. It sends the existing registered test code to the original checkout email. It records each attempt and the email provider's response in D1. It does not mint a replacement code, change the order, or send an SMS.
+Paid Paystack test codes can only open the calculator under the original buyer's verified Firebase account. Verified buyers with a confirmed test purchase go straight to the calculator after signing in, including on another device. Use **Sign out** at the bottom of the calculator to end the Firebase session. Buyers can still enter an existing code from their account page. The admin page shows the confirmed checkout's buyer email, owner UID and blocked mismatch count. Counts start at installation and cover verified users who submit a valid registered code for a different account. Unknown codes and signed-out requests do not count.
 
-## Set up and deploy
+The previous code-only cookie is ignored and cleared. Opening the calculator now uses a form submission from the signed-in account page. A fresh visit to the root takes you to the account page.
 
-1. In Resend, verify a sending domain you control and create a sending API key. Choose a sender address on that verified domain.
-2. Extract the ZIP. Merge the `public` and `functions` folders into `G:\BondWebApp\Bond_Calculator_Paid`, replacing the existing admin files. Copy `admin-resend-schema.sql` to that project's root.
-3. Run these PowerShell commands one at a time. At the first secret prompt, paste your Resend API key. At the second, enter your verified sender email address. Continue after each command succeeds.
+Legacy manual/EFT codes without a confirmed checkout link cannot be used with this upgrade. The migration leaves their database rows intact. Review those purchases and explicitly map them to verified owner accounts before rolling this out to any buyers who rely on them.
+
+## Windows deployment
+
+1. Extract the ZIP. Merge `public` and `functions` into `G:\BondWebApp\Bond_Calculator_Paid`. The ZIP replaces the root access handler, buyer account page, and admin files. It uses the account page from the Paystack test package. If you customised that file locally, merge those edits before deploying. Leave `calculator-page.js` and Wrangler configuration in place.
+2. Copy `account-ownership-schema.sql` to the project root.
+3. Run the database command first. Deploy after it succeeds.
 
 ```powershell
 Set-Location -LiteralPath 'G:\BondWebApp\Bond_Calculator_Paid' -ErrorAction Stop
-npx.cmd wrangler pages secret put RESEND_API_KEY --project-name bond-calculator-sa-paid
-npx.cmd wrangler pages secret put ACCESS_CODE_FROM_EMAIL --project-name bond-calculator-sa-paid
-npx.cmd wrangler d1 execute bond-buyer-access --remote --file .\admin-resend-schema.sql
+npx.cmd wrangler d1 execute bond-buyer-access --remote --file .\account-ownership-schema.sql
 npx.cmd wrangler pages deploy public --project-name bond-calculator-sa-paid --branch main
 ```
 
-The existing admin UID, D1 binding, and original Paystack test secret are required. The SQL adds an audit table and index. It does not alter buyer or checkout tables.
-
 ## Verify
 
-Open https://bond-calculator-sa-paid.pages.dev/admin, sign in, choose **Resend code** beside your confirmed test checkout and confirm the recipient. Check your inbox and compare the code with the one shown on your account page. An accepted response means the provider accepted the email for delivery. Check the Resend dashboard for delivery details or if the panel reports an unknown result. The endpoint allows one attempt per buyer per minute.
+1. At https://bond-calculator-sa-paid.pages.dev/account, sign in as the original buyer. Confirm that the calculator opens automatically. Sign out from the calculator and confirm that the account page asks you to sign in again.
+2. In another browser profile, sign in with a different verified Firebase account you control. Under **Use an existing access code**, enter that same test code. It should be rejected.
+3. Refresh the admin panel. The original payment should show the owner UID and one additional blocked attempt. Confirm you can still resend the existing code.

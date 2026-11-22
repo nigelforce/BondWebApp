@@ -22,41 +22,6 @@
     #state { overflow-wrap: anywhere; }
     #feedback { min-height: 1.5em; }
   </style>
-<style id="bondclarity-theme">
-html, body {
-  background: #f7f3ed;
-  color: #302c29;
-}
-main, section, article, .card {
-  background: #fffdfa;
-  border-color: #ded6cc;
-}
-h1, h2, p, label {
-  color: #302c29;
-}
-button {
-  background: #a64f3c;
-  border-color: #a64f3c;
-  color: #ffffff;
-}
-button.secondary, .secondary {
-  background: #fffdfa;
-  color: #a64f3c;
-  border-color: #a64f3c;
-}
-a {
-  color: #a64f3c;
-}
-input {
-  background: #fffcf8;
-  color: #302c29;
-  border-color: #ded6cc;
-}
-:focus-visible {
-  outline: 3px solid #a64f3c;
-  outline-offset: 3px;
-}
-</style>
 </head>
 <body>
   <main>
@@ -86,19 +51,29 @@ input {
         <button type="button" id="pay">Pay R25 in Test Mode</button>
         <button type="button" id="verify-payment" class="secondary" hidden>Check test payment</button>
       </div>
+      <button type="button" id="restore-access" class="secondary">Restore purchased access</button>
+      <details>
+        <summary>Use an existing access code</summary>
+        <form id="existing-code-form">
+          <label for="existing-code">Access code</label>
+          <input id="existing-code" type="password" minlength="64" maxlength="64" required
+                 autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit">Open calculator with code</button>
+        </form>
+      </details>
       <div id="order-result" hidden>
         <label for="buyer-code">Test access code</label>
         <input id="buyer-code" type="text" readonly>
         <p id="order-reference"></p>
-        <form id="open-calculator" method="post" action="/">
-          <input id="calculator-code" name="code" type="hidden">
-          <button type="submit">Open calculator</button>
-        </form>
+        <button id="open-calculator" type="button">Open calculator</button>
       </div>
     </section>
     <button type="button" id="signout" class="secondary" hidden>Sign out</button>
     <p id="feedback" role="status"></p>
-    <p id="access-link"><a href="/">Enter an existing access code</a></p>
+    <footer style="text-align:center;margin:1.5rem 0;color:#5d5265">
+  <div>Built by howard testlabs</div>
+  <a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a>
+</footer>
     <noscript>Enable JavaScript to use the account page.</noscript>
   </main>
   <script type="module">
@@ -129,19 +104,18 @@ input {
 
       const callback = new URLSearchParams(location.search);
       let reference = callback.get("reference") || callback.get("trxref") || "";
-      const returnedFromPaystack = Boolean(reference);
-      if (returnedFromPaystack) history.replaceState(null, "", location.pathname);
+      if (reference) history.replaceState(null, "", location.pathname);
       const previousReference = user => "bond-test-reference:" + user.uid;
 
       function render(user) {
         form.hidden = Boolean(user);
-        byId("checkout").hidden = !user?.emailVerified;
+        byId("checkout").hidden = true;
         if (!user) {
           byId("buyer-code").value = "";
-          byId("calculator-code").value = "";
+          byId("existing-code").value = "";
           byId("order-reference").textContent = "";
           byId("order-result").hidden = true;
-          byId("access-link").hidden = false;
+          byId("restore-access").hidden = false;
           byId("pay").hidden = false;
         }
         if (user?.emailVerified) {
@@ -153,7 +127,7 @@ input {
         if (!user) {
           state.textContent = "Create an account or sign in to verify your email.";
         } else if (user.emailVerified) {
-          state.textContent = "Email verified. Test payments use simulated money.";
+          state.textContent = "Checking calculator access…";
         } else {
           state.textContent = `Open the verification link for ${user.email}, then return here and select “I’ve verified my email”.`;
         }
@@ -172,13 +146,19 @@ input {
             "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
             "auth/unauthorized-continue-uri": "This site needs to be added to Firebase’s authorised domains.",
           };
+          if (auth.currentUser?.emailVerified) showCheckout();
           feedback.textContent = messages[error?.code] || error?.checkoutMessage || "That action could not be completed. Please try again.";
         } finally {
           buttons.forEach(button => { button.disabled = false; });
         }
       }
 
-      async function checkout(action, openAfterVerification = false) {
+      function showCheckout() {
+        state.textContent = "Email verified. Test payments use simulated money.";
+        byId("checkout").hidden = false;
+      }
+
+      async function checkout(action, openAfterVerification = false, checkingOwnership = false) {
         const user = auth.currentUser;
         if (!user?.emailVerified) return;
         const response = await fetch("/api/test-checkout", {
@@ -187,6 +167,11 @@ input {
           body: JSON.stringify({ action, reference }),
         });
         const data = await response.json();
+        if (auth.currentUser !== user) return;
+        if (checkingOwnership && !reference && response.status === 400) {
+          showCheckout();
+          return;
+        }
         if (!response.ok) throw Object.assign(new Error("Checkout failed"), { checkoutMessage: data.message });
         reference = data.reference;
         localStorage.setItem(previousReference(user), reference);
@@ -195,22 +180,53 @@ input {
           return;
         }
         if (!/^[a-f0-9]{64}$/.test(data.code ?? "")) throw new Error("Invalid access code");
+        if (openAfterVerification) {
+          byId("checkout").hidden = true;
+          state.textContent = "Opening the full calculator…";
+          await openCalculator(user, data.code);
+          return;
+        }
+        showCheckout();
         byId("buyer-code").value = data.code;
-        byId("calculator-code").value = data.code;
         byId("order-reference").textContent = "Reference: " + reference;
         byId("order-result").hidden = false;
-        byId("access-link").hidden = true;
+        byId("restore-access").hidden = true;
         byId("pay").hidden = true;
         byId("verify-payment").hidden = true;
         feedback.textContent = "Test payment confirmed.";
-        if (openAfterVerification) byId("open-calculator").requestSubmit();
       }
 
-      byId("pay").addEventListener("click", () => run(() => checkout("start")));
+      async function openCalculator(user, code = byId("buyer-code").value) {
+        if (!user?.emailVerified) return;
+        const idToken = await user.getIdToken();
+        if (auth.currentUser !== user) return;
+        const access = document.createElement("form");
+        access.method = "post";
+        access.action = "/";
+        for (const [name, value] of Object.entries({ code, idToken })) {
+          const field = document.createElement("input");
+          field.type = "hidden";
+          field.name = name;
+          field.value = value;
+          access.append(field);
+        }
+        document.body.append(access);
+        access.submit();
+        access.remove();
+      }
+
+      byId("existing-code-form").addEventListener("submit", event => {
+        event.preventDefault();
+        run(() => openCalculator(auth.currentUser, byId("existing-code").value));
+      });
+      byId("restore-access").addEventListener("click", () => run(() => checkout("verify", true)));
+      byId("open-calculator").addEventListener("click", () => run(() => openCalculator(auth.currentUser)));
+      byId("pay").addEventListener("click", () => run(() => checkout("start", true)));
       byId("verify-payment").addEventListener("click", () => run(() => checkout("verify", true)));
+      let signingIn = false;
       onAuthStateChanged(auth, user => {
         render(user);
-        if (user?.emailVerified && reference) run(() => checkout("verify", returnedFromPaystack));
+        if (user?.emailVerified && !signingIn) run(() => checkout("verify", true, true));
       });
       form.addEventListener("submit", event => {
         event.preventDefault();
@@ -224,9 +240,15 @@ input {
             await sendEmailVerification(user, returnToAccount);
             feedback.textContent = "Verification email sent. Check your inbox and spam folder.";
           } else {
-            const { user } = await signInWithEmailAndPassword(auth, address, secret);
-            await reload(user);
-            render(user);
+            signingIn = true;
+            try {
+              const { user } = await signInWithEmailAndPassword(auth, address, secret);
+              await reload(user);
+              render(user);
+              if (user.emailVerified) await checkout("verify", true, true);
+            } finally {
+              signingIn = false;
+            }
           }
         });
       });
@@ -247,7 +269,11 @@ input {
         if (!user) return;
         await reload(user);
         render(user);
-        if (!user.emailVerified) feedback.textContent = "Verification is still pending. Open the link in your inbox first.";
+        if (user.emailVerified) {
+          await checkout("verify", true, true);
+        } else {
+          feedback.textContent = "Verification is still pending. Open the link in your inbox first.";
+        }
       }));
       byId("resend").addEventListener("click", () => run(async () => {
         if (!auth.currentUser) return;
@@ -263,7 +289,6 @@ input {
     if (location.origin !== "https://bond-calculator-sa-paid.pages.dev") {
       state.textContent = "You’re on a deployment preview. Use the link below to sign in and pay R25 in Test Mode.";
       byId("checkout-link").hidden = false;
-      byId("access-link").hidden = true;
     } else {
       start().catch(() => {
         state.textContent = "Account options could not load. Refresh the page to try again.";

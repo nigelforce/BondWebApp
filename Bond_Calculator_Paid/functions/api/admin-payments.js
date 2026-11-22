@@ -57,8 +57,11 @@ export async function onRequestPost({ request, env }) {
         FROM test_checkout
       `),
       db.prepare(`
-        SELECT reference, email, paid_at, created_at
-        FROM test_checkout
+        SELECT checkout.reference, checkout.email, checkout.paid_at, checkout.created_at,
+          CASE WHEN checkout.paid_at IS NOT NULL THEN checkout.buyer_id END AS owner_uid,
+          (SELECT COALESCE(SUM(attempts), 0) FROM access_owner_mismatches
+           WHERE payment_reference = checkout.reference) AS blocked_attempts
+        FROM test_checkout AS checkout
         ORDER BY created_at DESC, reference DESC
         LIMIT 50
       `),
