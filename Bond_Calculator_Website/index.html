@@ -9,11 +9,11 @@
 <style>
 :root { color-scheme: light; font-family: system-ui, sans-serif; color: #292037; background: #f6f2f8; }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .wrap { width: min(1100px, 100% - 3rem); margin-inline: auto; }
 header, footer { padding-block: 1.7rem; }
 .brand { font-weight: 750; }
-main { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: clamp(2rem, 7vw, 7rem); padding-block: clamp(3rem, 12vw, 9rem); }
+main { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; align-content: center; flex: 1; gap: clamp(2rem, 7vw, 7rem); padding-block: clamp(1.5rem, 4vh, 3rem); }
 h1 { font-size: clamp(3rem, 6vw, 5.5rem); line-height: .98; letter-spacing: -.07em; max-width: 12ch; margin: 0 0 1.5rem; }
 p { line-height: 1.6; }
 .intro { max-width: 40ch; font-size: 1.125rem; color: #554963; margin-bottom: 1.75rem; }
@@ -28,8 +28,8 @@ dd { margin: 0; font-weight: 650; }
 .result { background: #ede4f1; border-radius: .75rem; padding: 1rem; }
 .result strong { display: block; font-size: clamp(1.7rem, 4vw, 2.55rem); letter-spacing: -.04em; }
 .note { font-size: .875rem; color: #554963; margin-bottom: 0; }
-footer { border-top: 1px solid #dfd4e6; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; justify-content: space-between; font-size: .9rem; }
-footer a { color: #51385f; overflow-wrap: anywhere; }
+footer { margin-top: auto; padding: .5rem .75rem; border-top: 1px solid #dfd4e6; display: flex; align-items: flex-end; gap: .75rem; justify-content: space-between; font-size: .6875rem; }
+footer a { color: #51385f; text-align: right; overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 680px) { main { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -53,6 +53,6 @@ footer a { color: #51385f; overflow-wrap: anywhere; }
 <p class="note">Illustrative rate. Excludes fees and insurance.</p>
 </section>
 </main>
-<footer class="wrap"><span>Built by howard testlabs</span><a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a></footer>
+<footer><span>Built by howard testlabs</span><a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a></footer>
 </body>
 </html>

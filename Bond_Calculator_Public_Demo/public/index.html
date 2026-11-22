@@ -12,11 +12,26 @@
     [hidden] { display: none !important; }
     body {
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       background: #f7f5f8;
       color: #2d2733;
       font: 16px/1.5 system-ui, sans-serif;
     }
-    main { max-width: 760px; margin: auto; padding: clamp(16px, 5vw, 40px) 14px; }
+    main { width: 100%; max-width: 760px; margin: 0 auto; padding: clamp(16px, 5vw, 40px) 14px; }
+    .account-link { text-align: center; margin: 1.5rem 0 0; }
+    .site-footer {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: .75rem;
+      padding: .5rem .75rem;
+      color: #5d5265;
+      font-size: .6875rem;
+    }
+    .site-footer a { text-align: right; overflow-wrap: anywhere; min-width: 0; }
     h1, h2 { margin: 0; line-height: 1.2; }
     h1 { margin-bottom: 20px; font-size: clamp(1.8rem, 7vw, 2.6rem); letter-spacing: -.035em; }
     h2 { font-size: 1.15rem; }
@@ -147,12 +162,12 @@
       </dl>
       <p><a href="https://bond-calculator-sa-paid.pages.dev/account">Pay R25 to unlock all values</a></p>
     </article>
-  <footer style="text-align:center;margin:1.5rem 0;color:#5d5265">
-  <p><a href="https://bond-calculator-sa-paid.pages.dev/account?signin=1">Already purchased? Sign in</a></p>
-  <div>Built by howard testlabs</div>
-  <a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a>
-</footer>
+    <p class="account-link"><a href="https://bond-calculator-sa-paid.pages.dev/account?signin=1">Already purchased? Sign in</a></p>
   </main>
+  <footer class="site-footer">
+    <span>Built by howard testlabs</span>
+    <a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a>
+  </footer>
   <script>
     const byId = id => document.getElementById(id);
     const form = byId("bond-form");
