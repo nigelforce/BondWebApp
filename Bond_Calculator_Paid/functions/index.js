@@ -1,6 +1,61 @@
 import { calculator } from "../calculator-page.js";
 
-const paidCalculator = calculator.replace(/<\/main>/i, `
+function addAmortisation(page) {
+  return page.replace(
+    '    function renderResults() {',
+    `    function renderAmortisation() {
+      byId("amortisation-schedule")?.remove();
+      if (!current) return;
+
+      const { principal, payment, months } = calculate(current);
+      const monthlyRate = current.rate / 1200;
+      const panel = document.createElement("section");
+      panel.id = "amortisation-schedule";
+      panel.innerHTML = \`
+        <details>
+          <summary>View amortisation schedule</summary>
+          <p class="note">Includes your extra monthly payment. Assumes a constant interest rate and excludes fees.</p>
+          <div role="region" aria-label="Amortisation schedule" tabindex="0"
+               style="overflow:auto;max-height:24rem">
+            <table style="width:100%;white-space:nowrap;text-align:right">
+              <thead><tr>
+                <th scope="col">Month</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Principal</th>
+                <th scope="col">Interest</th>
+                <th scope="col">Balance</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>\`;
+
+      const body = panel.querySelector("tbody");
+      let balance = principal;
+      for (let month = 1; month <= months; month++) {
+        const interest = balance * monthlyRate;
+        const amountDue = balance + interest;
+        const instalment = month === months ? amountDue : Math.min(payment, amountDue);
+        const principalPaid = instalment - interest;
+        balance = amountDue - instalment;
+
+        const row = body.insertRow();
+        row.append(element("th", String(month)));
+        row.firstElementChild.scope = "row";
+        for (const amount of [instalment, principalPaid, interest, balance]) {
+          row.insertCell().textContent = currency.format(amount);
+        }
+      }
+
+      byId("current-result").parentElement.after(panel);
+    }
+
+    function renderResults() {
+      renderAmortisation();`
+  );
+}
+
+const paidCalculator = addAmortisation(calculator).replace(/<\/main>/i, `
   <button id="calculator-signout" type="button" class="secondary" disabled>Sign out</button>
   <p id="signout-status" role="status"></p>
   <footer style="text-align:center;margin:1.5rem 0;color:#5d5265">
