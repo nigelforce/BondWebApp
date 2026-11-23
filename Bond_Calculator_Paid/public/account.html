@@ -251,7 +251,12 @@
       byId("begin-signin").addEventListener("click", () => selectEntry("signin"));
       byId("switch-entry").addEventListener("click", () => selectEntry(entryMode === "signup" ? "signin" : "signup"));
 
-      let signingIn = false;
+      if (callback.get("reset") === "complete") {
+  await signOut(auth);
+  history.replaceState(null, "", "/account?signin=1");
+  feedback.textContent = "Sign in with your new password.";
+}
+	let signingIn = false;
       onAuthStateChanged(auth, user => {
         render(user);
         if (user?.emailVerified && !signingIn) run(() => checkout("verify", true, true));
@@ -285,7 +290,9 @@
         if (!email.reportValidity()) return;
         run(async () => {
           try {
-            await sendPasswordResetEmail(auth, email.value.trim(), returnToAccount);
+            await sendPasswordResetEmail(auth, email.value.trim(), {
+  url: "https://bond-calculator-sa-paid.pages.dev/account?signin=1&reset=complete",
+});
           } catch (error) {
             if (error?.code !== "auth/user-not-found") throw error;
           }

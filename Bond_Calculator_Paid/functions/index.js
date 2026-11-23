@@ -18,7 +18,7 @@ function addAmortisation(page) {
           <div role="region" aria-label="Amortisation schedule" tabindex="0"
                style="overflow:auto;max-height:24rem">
             <table style="width:100%;white-space:nowrap;text-align:right">
-              <thead><tr>
+              <thead style="position:sticky;top:0;z-index:1;background:#fffdfa"><tr>
                 <th scope="col">Month</th>
                 <th scope="col">Payment</th>
                 <th scope="col">Principal</th>
