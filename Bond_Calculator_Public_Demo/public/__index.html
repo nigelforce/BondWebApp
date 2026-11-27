@@ -107,6 +107,10 @@
       background: repeating-conic-gradient(#c5b9ce 0% 25%, #e1d8e7 0% 50%) 0 0 / 8px 8px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #current-result { max-width: 28rem; margin-top: 16px; }
+    .full-version { text-align: left; }
+    .full-version a { display: inline-block; }
+    /* Align the QR pattern while retaining its 16px quiet zone. */
+    .full-version img { margin-left: -16px; }
   </style>
 </head>
 <body>
@@ -159,7 +163,7 @@
         <dt>Estimated payoff time</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
         <dt>Time saved</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
       </dl>
-      <p><a href="https://bond-calculator-sa-paid.pages.dev/account">Pay R25 to unlock all values</a></p>
+      <p class="full-version"><a href="https://bondcalc.pages.dev/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUAQAAAABdRz15AAABFklEQVR4nO2WMW7DQBADZwP33B/o/8/yD3gvYArFKZw4gLJX+iqBAAcUsdJeheezPn5I8NZealXVrF5V5+OUp4R1WE4rGea7ASWORbPSpQ08gLQrfc37l7ZWpf7pfdZi1mE6EA95FQr0SAny6Pu4QYACq8kl728aiUBOcAJKPOQZjGIBiuY8h0RJiDLPJ06gLPCcF0yikMQb+pMT28R7+gsRBsKWfFGM7SjOhv4shIS1pz/AQQaQ5v0p5nzZcwBHvBtQSa80XuZ+wft6nqUoEogN85IEG6Mw5X3ttwBtGnnLfivabiz3/H9fDaiVVdRF7/N57LfOauR1eAtPlHymm/NC3xGdypryvvebadzg2f2v3vfJkfYJhI3epqTFmAoAAAAASUVORK5CYII=" width="148" height="148" alt="QR code for the full paid version of Bond Calculator SA" style="display:block;margin-top:8px;max-width:100%;height:auto"><span aria-hidden="true">Full version</span></a></p>
     </article>
   </main>
   <footer class="site-footer">
