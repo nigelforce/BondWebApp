@@ -107,6 +107,10 @@
       background: repeating-conic-gradient(#c5b9ce 0% 25%, #e1d8e7 0% 50%) 0 0 / 8px 8px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #current-result { max-width: 28rem; margin-top: 16px; }
+    .full-version { text-align: left; }
+    .full-version a { display: inline-block; }
+    /* Align the QR pattern while retaining its 16px quiet zone. */
+    .full-version img { margin-left: -16px; }
   </style>
 </head>
 <body>
@@ -159,7 +163,7 @@
         <dt>Estimated payoff time</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
         <dt>Time saved</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
       </dl>
-      <p><a href="https://bond-calculator-sa-paid.pages.dev/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUAQAAAABdRz15AAABHklEQVR4nO2WQWpDQQxDn0P28g16/2PlBvIJ1MUPhTak8PFfxqsZgcTI1gxT4W/N7QWCD/YWq6qu6e7pquq1nhJgQD6WG707UMINpildoAd0hun0Ke4/ep5GPsl9pxeaFq4QeqdXoUDP3YC8uh93CFCkfgwv89I1FRDTPdM7PRIjW4qMFMXreUxDQO5ULriDsl1QQHrtN5YccBIrO7/P/qGAo7Dv31em0yOAPsN9d75gSSQi3vsFIYiMuUDPciRwZLPXk8AyCc4F843iHHmOrshLJIgBuOJ8SYQTK1yQvwKNYaCx1vlTIgUlCrlgvkiR7COJ+/cKqHRj09v35YmpHwkifZ77u47+JSaH6Z3fG0wV3YLioZPcl6rPf3KFfQPQXNTjO9lXLAAAAABJRU5ErkJggg==" width="148" height="148" alt="QR code for the full paid version of Bond Calculator SA" style="display:block;margin-top:8px;max-width:100%;height:auto"><span aria-hidden="true">Full version</span></a></p>
+      <p class="full-version"><a href="https://bond-calculator-sa-paid.pages.dev/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUAQAAAABdRz15AAABHklEQVR4nO2WQWpDQQxDn0P28g16/2PlBvIJ1MUPhTak8PFfxqsZgcTI1gxT4W/N7QWCD/YWq6qu6e7pquq1nhJgQD6WG707UMINpildoAd0hun0Ke4/ep5GPsl9pxeaFq4QeqdXoUDP3YC8uh93CFCkfgwv89I1FRDTPdM7PRIjW4qMFMXreUxDQO5ULriDsl1QQHrtN5YccBIrO7/P/qGAo7Dv31em0yOAPsN9d75gSSQi3vsFIYiMuUDPciRwZLPXk8AyCc4F843iHHmOrshLJIgBuOJ8SYQTK1yQvwKNYaCx1vlTIgUlCrlgvkiR7COJ+/cKqHRj09v35YmpHwkifZ77u47+JSaH6Z3fG0wV3YLioZPcl6rPf3KFfQPQXNTjO9lXLAAAAABJRU5ErkJggg==" width="148" height="148" alt="QR code for the full paid version of Bond Calculator SA" style="display:block;margin-top:8px;max-width:100%;height:auto"><span aria-hidden="true">Full version</span></a></p>
     </article>
   </main>
   <footer class="site-footer">
