@@ -53,8 +53,6 @@
     :focus-visible { outline-color: var(--accent); }
     details { margin-top: 1rem; }
     summary { cursor: pointer; color: var(--accent); }
-    #entry-options { flex-direction: column; align-items: center; }
-    #entry-options > button { width: min(100%, 12rem); }
   </style>
 </head>
 <body>
@@ -66,7 +64,7 @@
     </header>
     <p id="state" role="status">Loading account options…</p>
 
-    <p id="checkout-link" hidden><a href="https://bond-calculator-sa-paid.pages.dev/account">Go to R25 test checkout</a></p>
+    <p id="checkout-link" hidden><a href="https://bondcalc.pages.dev/account">Go to R25 test checkout</a></p>
 
     <div id="entry-options" class="actions" hidden>
       <button id="begin-purchase" type="button">Get full access · R25</button>
@@ -144,7 +142,7 @@
         projectId: "bond-calculator-sa",
         appId: "1:828650148190:web:5a15da5d2b116b72bcbfcf",
       }));
-      const returnToAccount = { url: "https://bond-calculator-sa-paid.pages.dev/account" };
+      const returnToAccount = { url: "https://bondcalc.pages.dev/account" };
 
       const callback = new URLSearchParams(location.search);
       let reference = callback.get("reference") || callback.get("trxref") || "";
@@ -329,7 +327,7 @@
         run(async () => {
           try {
             await sendPasswordResetEmail(auth, email.value.trim(), {
-  url: "https://bond-calculator-sa-paid.pages.dev/account?signin=1&reset=complete",
+  url: "https://bondcalc.pages.dev/account?signin=1&reset=complete",
 });
           } catch (error) {
             if (error?.code !== "auth/user-not-found") throw error;
@@ -360,8 +358,8 @@
       }));
     }
 
-    if (location.origin !== "https://bond-calculator-sa-paid.pages.dev") {
-      state.textContent = "You’re on a deployment preview. Use the link below to sign in and pay R25 in Test Mode.";
+    if (location.origin !== "https://bondcalc.pages.dev") {
+      state.textContent = "Open Bond Calculator SA to sign in or get full access.";
       byId("checkout-link").hidden = false;
     } else {
       start().catch(() => {
