@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f8">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/bond-180.png">
+  <title>Bond Calculator SA</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #f7f5f8;
+      color: #2d2733;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main { width: 100%; max-width: 760px; margin: 0 auto; padding: clamp(16px, 5vw, 40px) 14px; }
+    .account-link { text-align: center; margin: 1.5rem 0 0; }
+    .site-footer {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: .75rem;
+      padding: .5rem .75rem;
+      color: #5d5265;
+      font-size: .6875rem;
+    }
+    .site-footer a { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+    h1, h2 { margin: 0; line-height: 1.2; }
+    h1 { margin-bottom: 20px; font-size: clamp(1.8rem, 7vw, 2.6rem); letter-spacing: -.035em; }
+    h2 { font-size: 1.15rem; }
+    section, form, article {
+      margin: 0 0 16px;
+      padding: clamp(16px, 4vw, 24px);
+      border: 1px solid #ded6e2;
+      border-radius: 18px;
+      background: white;
+    }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .results { align-items: start; gap: 0 14px; }
+    label { display: block; font-weight: 650; }
+    input, button { font: inherit; min-height: 48px; border-radius: 10px; }
+    input {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 9px 12px;
+      border: 1px solid #807386;
+      background: #fcfafc;
+      color: inherit;
+    }
+    button {
+      padding: 8px 14px;
+      border: 1px solid #62506e;
+      background: #62506e;
+      color: white;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    .secondary { background: white; color: #62506e; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #bond-form h2 { margin-bottom: 16px; }
+    #bond-form button { width: 100%; margin-top: 8px; }
+    .prime-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #bond-form .prime-options button { padding-inline: 4px; }
+    .prime-options button[aria-pressed="true"] { background: #eee7f2; }
+    #prime-adjustment { margin-top: 10px; }
+    #bond-form button[type="submit"] { margin-top: 18px; }
+    #rates { margin-top: 14px; }
+    #rates > div { padding: 10px 12px; border-radius: 10px; background: #f7f5f8; }
+    .note, small { color: #5d5265; }
+    .note { font-size: .875rem; }
+    section .note, #error { margin-bottom: 0; }
+    #status:empty { display: none; }
+    #scenario-actions { margin-bottom: 16px; }
+    #comparison { background: #eee7f2; }
+    #error { color: #a32424; }
+    article { overflow-wrap: anywhere; scroll-margin-top: 14px; }
+    dl, ul { margin-bottom: 0; }
+    dt { margin-top: 9px; }
+    dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .repayment {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #eee7f2;
+      color: #62506e;
+    }
+    .repayment dt { margin: 0; }
+    .repayment dd { font-size: clamp(1.55rem, 6vw, 2.15rem); line-height: 1.25; }
+    :focus-visible, #current-result:focus { outline: 3px solid #775a89; outline-offset: 3px; }
+    a { color: #62506e; }
+    @media (min-width: 600px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 599px) {
+      .actions button { flex: 1 1 100%; }
+    }
+      input:disabled { background: #eeeaf0; color: #615969; }
+    .locked { display: inline-block; vertical-align: middle; width: 7rem; height: 1rem; border-radius: 3px;
+      background: repeating-conic-gradient(#c5b9ce 0% 25%, #e1d8e7 0% 50%) 0 0 / 8px 8px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #schedule summary { color: #62506e; cursor: pointer; font-weight: 700; }
+    #schedule label { margin-bottom: 12px; }
+    #schedule select { font: inherit; color: inherit; margin-left: 6px; min-height: 44px; }
+    .schedule-table { overflow-x: auto; }
+    .schedule-table table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    .schedule-table th, .schedule-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #ded6e2;
+      text-align: right;
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .schedule-table thead { background: #eee7f2; }
+    #current-result { max-width: 28rem; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bond Calculator SA</h1>
+    <form id="bond-form" aria-labelledby="form-heading">
+      <h2 id="form-heading">Bond details</h2>
+      <div class="grid">
+        <label>Property price (R)
+          <input id="price" type="number" inputmode="decimal" min="0.01" step="0.01" value="1000000" required>
+        </label>
+        <label>Deposit (R)
+          <input id="deposit" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+        </label>
+        <div>
+          <label>Annual bond interest rate (%)
+            <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="any" readonly>
+          </label>
+          <div class="prime-options" role="group" aria-label="Rate relative to prime">
+            <button type="button" class="secondary" id="prime" aria-pressed="false" disabled>Prime</button>
+            <button type="button" class="secondary" aria-pressed="false" disabled>Prime +</button>
+            <button type="button" class="secondary" aria-pressed="false" disabled>Prime −</button>
+          </div>
+
+        </div>
+        <label>Bond term (years)
+          <input id="years" type="number" inputmode="numeric" min="1" max="20" step="1" value="20" required>
+        </label>
+        <label>Extra monthly payment (R)
+          <input id="extra" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+        </label>
+      </div>
+      <button type="submit">Calculate repayments</button>
+      <p id="error" role="alert" hidden></p>
+    </form>
+    <p id="rate-status" role="status">Checking the Reserve Bank feed…</p>
+    <button id="refresh" type="button" class="secondary">Refresh prime rate</button>
+    <article id="current-result" tabindex="-1" hidden>
+      <h2>Current scenario</h2>
+      <dl>
+        <div class="repayment"><dt>Standard monthly instalment</dt><dd id="instalment"></dd></div>
+        <dt>Property price</dt><dd id="result-price"></dd>
+        <dt>Deposit</dt><dd id="result-deposit"></dd>
+        <dt>Annual bond rate</dt><dd id="result-rate"></dd>
+        <dt>Loan amount</dt><dd id="result-loan"></dd>
+        <dt>Monthly payment including extra</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
+        <dt>Interest without extra payments</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
+        <dt>Interest including extra payments</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
+        <dt>Interest saved</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
+        <dt>Estimated payoff time</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
+        <dt>Time saved</dt><dd><span class="locked" aria-hidden="true"></span><span class="visually-hidden">Available in the full version</span></dd>
+      </dl>
+      <p><a href="https://bond-calculator-sa-paid.pages.dev/account">Pay R25 to unlock all values</a></p>
+    </article>
+    <section id="schedule" hidden>
+      <details>
+        <summary>View amortisation schedule</summary>
+        <p class="note">Estimated monthly breakdown at the selected rate for the full term, using standard instalments. Extra payments and fees are excluded.</p>
+        <label for="schedule-year">Bond year <select id="schedule-year"></select></label>
+        <div class="schedule-table" role="region" aria-label="Monthly amortisation table" tabindex="0">
+          <table>
+            <thead><tr>
+              <th scope="col">Month</th>
+              <th scope="col">Instalment</th>
+              <th scope="col">Principal</th>
+              <th scope="col">Interest</th>
+              <th scope="col">Balance</th>
+            </tr></thead>
+            <tbody id="schedule-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+    <p class="account-link"><a href="https://bond-calculator-sa-paid.pages.dev/account?signin=1">Already purchased? Sign in</a></p>
+  </main>
+  <footer class="site-footer">
+    <span>Built by howard testlabs</span>
+    <a href="mailto:howard.testlabs@proton.me">howard.testlabs@proton.me</a>
+  </footer>
+  <script>
+    const byId = id => document.getElementById(id);
+    const form = byId("bond-form");
+    const result = byId("current-result");
+    const error = byId("error");
+    const currency = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" });
+    const percentage = new Intl.NumberFormat("en-ZA", { minimumFractionDigits: 2 });
+    const schedule = byId("schedule");
+    const scheduleYear = byId("schedule-year");
+    let prime = null;
+    let scheduleRows = [];
+
+    function renderScheduleYear() {
+      const start = (Number(scheduleYear.value) - 1) * 12;
+      const rows = scheduleRows.slice(start, start + 12).map(([month, ...amounts]) => {
+        const row = document.createElement("tr");
+        const label = document.createElement("th");
+        label.scope = "row";
+        label.textContent = month;
+        row.append(label);
+        for (const amount of amounts) {
+          const cell = row.insertCell();
+          cell.textContent = currency.format(amount);
+        }
+        return row;
+      });
+      byId("schedule-rows").replaceChildren(...rows);
+    }
+
+    function updateSchedule(loan, monthlyRate, months, instalment) {
+      let balance = loan;
+      scheduleRows = Array.from({ length: months }, (_, index) => {
+        const interest = balance * monthlyRate;
+        const principal = index === months - 1 ? balance : Math.min(balance, instalment - interest);
+        balance -= principal;
+        return [index + 1, principal + interest, principal, interest, balance];
+      });
+      scheduleYear.replaceChildren(...Array.from({ length: months / 12 }, (_, index) => {
+        const year = index + 1;
+        return new Option("Year " + year, String(year));
+      }));
+      renderScheduleYear();
+      schedule.hidden = false;
+    }
+
+    function hideResults() {
+      result.hidden = true;
+      schedule.hidden = true;
+    }
+
+    scheduleYear.addEventListener("change", renderScheduleYear);
+
+    form.addEventListener("input", () => {
+      hideResults();
+      error.hidden = true;
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      hideResults();
+      error.hidden = true;
+      const price = Number(byId("price").value);
+      const deposit = Number(byId("deposit").value);
+      const years = Number(byId("years").value);
+      if (prime === null || !form.checkValidity() || !Number.isInteger(years) || years > 20 || years < 1 || deposit >= price) {
+        error.textContent = "Use the current prime rate, enter a deposit below the property price and select a term of 1 to 20 years.";
+        error.hidden = false;
+        return;
+      }
+      const loan = price - deposit;
+      const months = years * 12;
+      const monthlyRate = prime / 1200;
+      const instalment = monthlyRate === 0 ? loan / months : loan * monthlyRate / -Math.expm1(-months * Math.log1p(monthlyRate));
+      byId("instalment").textContent = currency.format(instalment);
+      byId("result-price").textContent = currency.format(price);
+      byId("result-deposit").textContent = currency.format(deposit);
+      byId("result-rate").textContent = percentage.format(prime) + "%";
+      byId("result-loan").textContent = currency.format(loan);
+      updateSchedule(loan, monthlyRate, months, instalment);
+      result.hidden = false;
+      result.focus();
+      result.scrollIntoView({ block: "start" });
+    });
+
+    async function refreshPrime() {
+      byId("refresh").disabled = true;
+      byId("rate-status").textContent = "Checking the Reserve Bank feed…";
+      try {
+        const response = await fetch("/api/rates", { cache: "no-store" });
+        if (!response.ok) throw new Error("Rate unavailable");
+        const { prime: entry } = await response.json();
+        if (!Number.isFinite(entry?.value) || entry.value < 0 || entry.value > 100 ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) throw new Error("Invalid prime rate");
+        if (prime !== entry.value) hideResults();
+        prime = entry.value;
+        byId("rate").value = prime;
+        byId("prime").disabled = false;
+        byId("prime").setAttribute("aria-pressed", "true");
+        byId("rate-status").textContent = "Reserve Bank observation date: " + entry.date;
+      } catch {
+        byId("rate-status").textContent = prime === null
+          ? "Prime rate is temporarily unavailable. Try refreshing."
+          : "Refresh failed. The last fetched prime rate is still shown.";
+      } finally {
+        byId("refresh").disabled = false;
+      }
+    }
+
+    byId("prime").addEventListener("click", refreshPrime);
+    byId("refresh").addEventListener("click", refreshPrime);
+    refreshPrime();
+  </script>
+</body>
+</html>
