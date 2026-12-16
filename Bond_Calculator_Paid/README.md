@@ -1,6 +1,6 @@
-# BondClarity Global
+# BondClarity
 
-The full BondClarity calculator is a free, open-access tool. Visitors can use it immediately without creating an account, signing in, paying, or entering an access code.
+BondClarity is the single global calculator, freely available to everyone. It is open to use immediately without creating an account, signing in, paying, or entering an access code. There are no separate access levels or restricted calculator versions.
 
 ## Deploy
 
