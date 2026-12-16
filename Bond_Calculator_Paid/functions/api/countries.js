@@ -11,6 +11,7 @@ export async function onRequestGet() {
     if (!Array.isArray(rows)) throw new Error("Unexpected country metadata");
     const countries = rows.map((item) => ({
       code: item.cca2,
+      code3: item.cca3,
       name: item.name?.common,
       currency: Object.keys(item.currencies || {})[0] || null,
     })).filter((item) => /^[A-Z]{2}$/.test(item.code || "") && item.name);
