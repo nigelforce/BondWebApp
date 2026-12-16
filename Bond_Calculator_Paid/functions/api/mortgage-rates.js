@@ -24,7 +24,7 @@ function locateRate(root, code, code3, countryName) {
       return {
         rate,
         date: first(value, ["mortgage_rate_date", "mortgageRateDate", "mortgage_rate_period", "mortgageRatePeriod", "period"]) || null,
-        source: first(value, ["mortgage_rate_source", "mortgageRateSource", "mortgage_rate_source_name", "source_name", "sourceName", "source"]) || "FiatMap official-source dataset",
+        source: (() => { const entry = first(value, ["mortgage_rate_source", "mortgageRateSource", "mortgage_rate_source_name", "source_name", "sourceName", "source"]); return typeof entry === "string" ? entry : entry?.name || entry?.organization || "FiatMap official-source dataset"; })(),
         sourceUrl: first(value, ["mortgage_rate_source_url", "mortgageRateSourceUrl", "mortgage_rate_url", "source_url", "sourceUrl"]) || null,
       };
     }
