@@ -1,4 +1,4 @@
-const endpoint = "https://restcountries.com/v3.1/all?fields=name,cca2,currencies";
+const endpoint = "https://restcountries.com/v3.1/all?fields=name,cca2,cca3,currencies";
 
 export async function onRequestGet() {
   try {
