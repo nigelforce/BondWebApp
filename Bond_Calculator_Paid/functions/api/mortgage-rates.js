@@ -16,7 +16,7 @@ function locateRate(root, code, code3, countryName) {
     }
     const itemCode = String(first(value, ["cca2", "iso2", "iso_2", "country_code", "countryCode", "cca3", "iso3", "iso_3", "code"]) || "").toUpperCase();
     const itemName = first(value, ["country", "country_name", "countryName", "name", "market"]);
-    const keyMatch = key.toUpperCase() === code || normalize(key) === wantedName;
+    const keyMatch = key.toUpperCase() === code || (code3 && key.toUpperCase() === code3) || normalize(key) === wantedName;
     const match = inheritedMatch || itemCode === code || (code3 && itemCode === code3) || (itemName && normalize(itemName) === wantedName) || keyMatch;
     const rawRate = first(value, ["mortgage_rate", "mortgageRate", "mortgage_rate_pct", "mortgageRatePct"]);
     const rate = Number(rawRate);
