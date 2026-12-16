@@ -7,7 +7,7 @@ const first = (object, keys) => keys.map((key) => object?.[key]).find((value) =>
 function locateRate(root, code, code3, countryName) {
   const wantedName = normalize(countryName);
   const visited = new Set();
-  function walk(value, key = "") {
+  function walk(value, key = "", inheritedMatch = false) {
     if (!value || typeof value !== "object" || visited.has(value)) return null;
     visited.add(value);
     if (Array.isArray(value)) {
@@ -17,19 +17,19 @@ function locateRate(root, code, code3, countryName) {
     const itemCode = String(first(value, ["cca2", "iso2", "iso_2", "country_code", "countryCode", "cca3", "iso3", "iso_3", "code"]) || "").toUpperCase();
     const itemName = first(value, ["country", "country_name", "countryName", "name", "market"]);
     const keyMatch = key.toUpperCase() === code || normalize(key) === wantedName;
-    const match = itemCode === code || (code3 && itemCode === code3) || (itemName && normalize(itemName) === wantedName) || keyMatch;
+    const match = inheritedMatch || itemCode === code || (code3 && itemCode === code3) || (itemName && normalize(itemName) === wantedName) || keyMatch;
     const rawRate = first(value, ["mortgage_rate", "mortgageRate", "mortgage_rate_pct", "mortgageRatePct"]);
     const rate = Number(rawRate);
     if (match && rawRate !== undefined && Number.isFinite(rate) && rate >= 0 && rate <= 100) {
       return {
         rate,
         date: first(value, ["mortgage_rate_date", "mortgageRateDate", "mortgage_rate_period", "mortgageRatePeriod", "period"]) || null,
-        source: first(value, ["mortgage_rate_source", "mortgageRateSource", "source_name", "sourceName", "source"]) || "FiatMap official-source dataset",
-        sourceUrl: first(value, ["mortgage_rate_source_url", "mortgageRateSourceUrl", "source_url", "sourceUrl"]) || null,
+        source: first(value, ["mortgage_rate_source", "mortgageRateSource", "mortgage_rate_source_name", "source_name", "sourceName", "source"]) || "FiatMap official-source dataset",
+        sourceUrl: first(value, ["mortgage_rate_source_url", "mortgageRateSourceUrl", "mortgage_rate_url", "source_url", "sourceUrl"]) || null,
       };
     }
     for (const [childKey, child] of Object.entries(value)) {
-      const found = walk(child, childKey); if (found) return found;
+      const found = walk(child, childKey, match); if (found) return found;
     }
     return null;
   }
