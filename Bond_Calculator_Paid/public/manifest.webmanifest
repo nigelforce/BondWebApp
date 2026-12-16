@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Bond Calculator SA",
-  "short_name": "Bond Calc SA",
+  "name": "BondClarity Global",
+  "short_name": "BondClarity",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
