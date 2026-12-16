@@ -55,7 +55,37 @@ function addAmortisation(page) {
   );
 }
 
-const freeCalculator = addAmortisation(calculator);
+function addAnalytics(page) {
+  const analytics = `  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZJJEQ6PFFH"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-ZJJEQ6PFFH");
+
+    document.addEventListener("submit", function (event) {
+      if (event.target?.id !== "bond-form") return;
+      window.setTimeout(function () {
+        const result = document.getElementById("current-result");
+        const error = document.getElementById("error");
+        if (result && !result.hidden && error?.hidden) {
+          gtag("event", "calculation_completed");
+        }
+      }, 0);
+    }, true);
+
+    document.addEventListener("click", function (event) {
+      const id = event.target?.closest("button")?.id;
+      if (id === "save") gtag("event", "scenario_saved");
+      if (id === "remove") gtag("event", "scenario_removed");
+      if (id === "refresh") gtag("event", "rates_refresh_requested");
+    });
+  </script>
+`;
+  return page.replace("</head>", analytics + "</head>");
+}
+
+const freeCalculator = addAnalytics(addAmortisation(calculator));
 const headers = {
   "Cache-Control": "public, max-age=300, s-maxage=300",
   "Content-Type": "text/html; charset=utf-8",
