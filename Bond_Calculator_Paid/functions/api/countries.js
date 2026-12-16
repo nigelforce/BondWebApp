@@ -13,8 +13,8 @@ export async function onRequestGet() {
       code: item.cca2,
       code3: item.cca3,
       name: item.name?.common,
-      currency: Object.keys(item.currencies || {})[0] || null,
-    })).filter((item) => /^[A-Z]{2}$/.test(item.code || "") && item.name && item.currency);
+      currency: Object.keys(item.currencies || {}).find((code) => /^[A-Z]{3}$/.test(code)) || null,
+    })).filter((item) => /^[A-Z]{2}$/.test(item.code || "") && item.name && /^[A-Z]{3}$/.test(item.currency || ""));
     countries.sort((a, b) => a.name.localeCompare(b.name));
     return Response.json(countries, {
       headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
