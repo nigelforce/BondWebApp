@@ -1,0 +1,63 @@
+const datasetUrl = "https://www.fiatmap.com/data/fiatmap.json";
+const headers = { "Cache-Control": "public, max-age=21600, s-maxage=21600" };
+
+const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const first = (object, keys) => keys.map((key) => object?.[key]).find((value) => value !== undefined && value !== null && value !== "");
+
+function locateRate(root, code, countryName) {
+  const wantedName = normalize(countryName);
+  const visited = new Set();
+  function walk(value, key = "") {
+    if (!value || typeof value !== "object" || visited.has(value)) return null;
+    visited.add(value);
+    if (Array.isArray(value)) {
+      for (const item of value) { const found = walk(item); if (found) return found; }
+      return null;
+    }
+    const itemCode = String(first(value, ["cca2", "iso2", "iso_2", "country_code", "countryCode", "code"]) || "").toUpperCase();
+    const itemName = first(value, ["country", "country_name", "countryName", "name", "market"]);
+    const keyMatch = key.toUpperCase() === code || normalize(key) === wantedName;
+    const match = itemCode === code || (itemName && normalize(itemName) === wantedName) || keyMatch;
+    const rawRate = first(value, ["mortgage_rate", "mortgageRate", "mortgage_rate_pct", "mortgageRatePct"]);
+    const rate = Number(rawRate);
+    if (match && rawRate !== undefined && Number.isFinite(rate) && rate >= 0 && rate <= 100) {
+      return {
+        rate,
+        date: first(value, ["mortgage_rate_date", "mortgageRateDate", "mortgage_rate_period", "mortgageRatePeriod", "period"]) || null,
+        source: first(value, ["mortgage_rate_source", "mortgageRateSource", "source_name", "sourceName", "source"]) || "FiatMap official-source dataset",
+        sourceUrl: first(value, ["mortgage_rate_source_url", "mortgageRateSourceUrl", "source_url", "sourceUrl"]) || null,
+      };
+    }
+    for (const [childKey, child] of Object.entries(value)) {
+      const found = walk(child, childKey); if (found) return found;
+    }
+    return null;
+  }
+  return walk(root);
+}
+
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url);
+  const code = (url.searchParams.get("country") || "").toUpperCase();
+  const countryName = url.searchParams.get("name") || "";
+  if (!/^[A-Z]{2}$/.test(code) || !countryName || countryName.length > 100) {
+    return Response.json({ error: "A valid country code and name are required" }, { status: 400, headers });
+  }
+  try {
+    const response = await fetch(datasetUrl, {
+      headers: { Accept: "application/json" },
+      cf: { cacheTtl: 21600, cacheEverything: true },
+    });
+    if (!response.ok) throw new Error("FiatMap dataset request failed");
+    const dataset = await response.json();
+    const found = locateRate(dataset, code, countryName);
+    if (!found) return Response.json({ available: false, country: code, attribution: "FiatMap — https://fiatmap.com/data" }, { headers });
+    const dateText = String(found.date || "");
+    const parsedDate = Date.parse(dateText.length === 7 ? dateText + "-01" : dateText);
+    const stale = Number.isFinite(parsedDate) && Date.now() - parsedDate > 365 * 86400000;
+    return Response.json({ ...found, available: true, country: code, stale, attribution: "FiatMap — https://fiatmap.com/data (CC BY 4.0)" }, { headers });
+  } catch (error) {
+    console.error("Mortgage rate lookup failed", error.message);
+    return Response.json({ error: "Mortgage rate source unavailable" }, { status: 502, headers: { "Cache-Control": "no-store" } });
+  }
+}
