@@ -45,6 +45,35 @@ export async function onRequestGet({ request }) {
     return Response.json({ error: "A valid country code and name are required" }, { status: 400, headers });
   }
   try {
+    // New Zealand is not covered by FiatMap. Use the RBNZ B20 series,
+    // surfaced through eolas' unauthenticated 10-row preview endpoint.
+    if (code === "NZ" || code3 === "NZL" || normalize(countryName) === "newzealand") {
+      const nzResponse = await fetch("https://api.eolas.nz/v1/datasets/rbnz_b20_mortgage_rates/preview", {
+        headers: { Accept: "application/json" },
+        cf: { cacheTtl: 21600, cacheEverything: true },
+      });
+      if (!nzResponse.ok) throw new Error("RBNZ B20 data request failed");
+      const payload = await nzResponse.json();
+      const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
+      const row = rows.find((item) => item && item.date && Number.isFinite(Number(item.new_standard_residential_mortgage_interest_rates_average_pct_end_of_month_1_year)));
+      if (!row) throw new Error("No valid RBNZ one-year mortgage-rate observation found");
+      const rate = Number(row.new_standard_residential_mortgage_interest_rates_average_pct_end_of_month_1_year);
+      const date = String(row.date);
+      const parsedDate = Date.parse(date);
+      return Response.json({
+        rate,
+        date,
+        source: "Reserve Bank of New Zealand (B20 — 1-year fixed standard rate)",
+        sourceUrl: "https://www.rbnz.govt.nz/en/statistics/series/exchange-and-interest-rates/new-residential-mortgage-standard-interest-rates",
+        attribution: "Reserve Bank of New Zealand data, accessed via eolas (CC BY 4.0)",
+        attributionUrl: "https://eolas.fyi/datasets/rbnz_b20_mortgage_rates",
+        attributionLabel: "Dataset and licence",
+        rateType: "1-year fixed standard residential mortgage rate",
+        available: true,
+        country: "NZ",
+        stale: Number.isFinite(parsedDate) && Date.now() - parsedDate > 365 * 86400000,
+      }, { headers });
+    }
     const response = await fetch(datasetUrl, {
       headers: { Accept: "application/json" },
       cf: { cacheTtl: 21600, cacheEverything: true },
