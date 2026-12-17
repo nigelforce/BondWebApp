@@ -3,7 +3,13 @@ const endpoint = "https://restcountries.com/v3.1/all?fields=name,cca2,cca3,curre
 // Keep the calculator usable if the upstream country directory is unavailable.
 // These are country currencies, not mortgage-rate assumptions.
 const fallbackCountries = [
-  ["AU","AUS","Australia","AUD"],["BR","BRA","Brazil","BRL"],["CA","CAN","Canada","CAD"],
+  ["AU","AUS","Australia","AUD"],
+  ["AT","AUT","Austria","EUR"],["BE","BEL","Belgium","EUR"],["HR","HRV","Croatia","EUR"],
+  ["CY","CYP","Cyprus","EUR"],["EE","EST","Estonia","EUR"],["FI","FIN","Finland","EUR"],
+  ["GR","GRC","Greece","EUR"],["LV","LVA","Latvia","EUR"],["LT","LTU","Lithuania","EUR"],
+  ["LU","LUX","Luxembourg","EUR"],["MT","MLT","Malta","EUR"],["SK","SVK","Slovakia","EUR"],
+  ["SI","SVN","Slovenia","EUR"],
+["BR","BRA","Brazil","BRL"],["CA","CAN","Canada","CAD"],
   ["CN","CHN","China","CNY"],["DK","DNK","Denmark","DKK"],["EG","EGY","Egypt","EGP"],
   ["FR","FRA","France","EUR"],["DE","DEU","Germany","EUR"],["GH","GHA","Ghana","GHS"],
   ["IN","IND","India","INR"],["ID","IDN","Indonesia","IDR"],["IE","IRL","Ireland","EUR"],
