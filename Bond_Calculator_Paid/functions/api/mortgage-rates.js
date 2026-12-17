@@ -45,33 +45,47 @@ export async function onRequestGet({ request }) {
     return Response.json({ error: "A valid country code and name are required" }, { status: 400, headers });
   }
   try {
-    // New Zealand is not covered by FiatMap. Use the RBNZ B20 series,
-    // surfaced through eolas' unauthenticated 10-row preview endpoint.
+    // New Zealand: calculate a benchmark from published 1-year standard
+    // residential rates. Exclude special/discounted and non-standard products.
     if (code === "NZ" || code3 === "NZL" || normalize(countryName) === "newzealand") {
-      const nzResponse = await fetch("https://api.eolas.nz/v1/datasets/rbnz_b20_mortgage_rates/preview", {
+      const nzResponse = await fetch("https://www.ratesapi.nz/api/v1/mortgage-rates?termInMonths=12", {
         headers: { Accept: "application/json" },
-        cf: { cacheTtl: 21600, cacheEverything: true },
+        cf: { cacheTtl: 14400, cacheEverything: true },
       });
-      if (!nzResponse.ok) throw new Error("RBNZ B20 data request failed");
+      if (!nzResponse.ok) throw new Error("New Zealand mortgage-rate request failed");
       const payload = await nzResponse.json();
-      const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
-      const row = rows.find((item) => item && item.date && Number.isFinite(Number(item.new_standard_residential_mortgage_interest_rates_average_pct_end_of_month_1_year)));
-      if (!row) throw new Error("No valid RBNZ one-year mortgage-rate observation found");
-      const rate = Number(row.new_standard_residential_mortgage_interest_rates_average_pct_end_of_month_1_year);
-      const date = String(row.date);
+      const institutions = Array.isArray(payload?.data) ? payload.data : [];
+      const institutionRates = [];
+      for (const institution of institutions) {
+        const standardRates = [];
+        for (const product of (Array.isArray(institution?.products) ? institution.products : [])) {
+          const productName = normalize(product?.name);
+          if (!productName.includes("standard") && !productName.includes("residential")) continue;
+          for (const item of (Array.isArray(product?.rates) ? product.rates : [])) {
+            const rate = Number(item?.rate);
+            if (item?.termInMonths === 12 && item?.rateType === "advertised" && Number.isFinite(rate) && rate > 0 && rate < 30) {
+              standardRates.push(rate);
+            }
+          }
+        }
+        if (standardRates.length) institutionRates.push(standardRates.reduce((sum, value) => sum + value, 0) / standardRates.length);
+      }
+      if (!institutionRates.length) throw new Error("No published standard 1-year New Zealand mortgage rates found");
+      const rate = Math.round((institutionRates.reduce((sum, value) => sum + value, 0) / institutionRates.length) * 100) / 100;
+      const date = String(payload?.lastUpdated || payload?.timestamp || "");
       const parsedDate = Date.parse(date);
       return Response.json({
         rate,
         date,
-        source: "Reserve Bank of New Zealand (B20 — 1-year fixed standard rate)",
-        sourceUrl: "https://www.rbnz.govt.nz/en/statistics/series/exchange-and-interest-rates/new-residential-mortgage-standard-interest-rates",
-        attribution: "Reserve Bank of New Zealand data, accessed via eolas (CC BY 4.0)",
-        attributionUrl: "https://eolas.fyi/datasets/rbnz_b20_mortgage_rates",
-        attributionLabel: "Dataset and licence",
-        rateType: "1-year fixed standard residential mortgage rate",
+        source: "Rates API NZ (average of published standard 1-year residential mortgage rates)",
+        sourceUrl: "https://www.ratesapi.nz/api/v1/mortgage-rates?termInMonths=12",
+        attribution: "Rates API NZ; underlying rates collected from financial institutions' published rate pages. Individual rates and eligibility may vary.",
+        attributionUrl: "https://www.ratesapi.nz/about",
+        attributionLabel: "Data source and methodology",
+        rateType: "Indicative average of advertised 1-year standard residential rates; excludes products labelled special or first-home",
         available: true,
         country: "NZ",
-        stale: Number.isFinite(parsedDate) && Date.now() - parsedDate > 365 * 86400000,
+        stale: !Number.isFinite(parsedDate) || Date.now() - parsedDate > 14 * 86400000,
       }, { headers });
     }
     // Canada is not covered by FiatMap. Use the Bank of Canada's weekly
