@@ -74,6 +74,38 @@ export async function onRequestGet({ request }) {
         stale: Number.isFinite(parsedDate) && Date.now() - parsedDate > 365 * 86400000,
       }, { headers });
     }
+    // Canada is not covered by FiatMap. Use the Bank of Canada's weekly
+    // conventional 5-year posted mortgage rate (series V80691335).
+    if (code === "CA" || code3 === "CAN" || normalize(countryName) === "canada") {
+      const caResponse = await fetch("https://www.bankofcanada.ca/valet/observations/V80691335/json?recent=1", {
+        headers: { Accept: "application/json" },
+        cf: { cacheTtl: 21600, cacheEverything: true },
+      });
+      if (!caResponse.ok) throw new Error("Bank of Canada mortgage-rate request failed");
+      const payload = await caResponse.json();
+      const observations = payload?.observations || [];
+      const observation = [...observations].reverse().find((item) => {
+        const value = Number(item?.V80691335?.v);
+        return item?.d && Number.isFinite(value) && value > 0 && value <= 100;
+      });
+      if (!observation) throw new Error("No valid Bank of Canada 5-year mortgage-rate observation found");
+      const rate = Number(observation.V80691335.v);
+      const date = String(observation.d);
+      const parsedDate = Date.parse(date);
+      return Response.json({
+        rate,
+        date,
+        source: "Bank of Canada (conventional 5-year posted mortgage rate)",
+        sourceUrl: "https://www.bankofcanada.ca/rates/banking-and-financial-statistics/posted-interest-rates-offered-by-chartered-banks/",
+        attribution: "Bank of Canada — Valet API, series V80691335",
+        attributionUrl: "https://www.bankofcanada.ca/terms/",
+        attributionLabel: "Source and terms of use",
+        rateType: "5-year conventional posted mortgage rate (major chartered banks; posted rates are typically higher than negotiated borrower rates)",
+        available: true,
+        country: "CA",
+        stale: Number.isFinite(parsedDate) && Date.now() - parsedDate > 60 * 86400000,
+      }, { headers });
+    }
     const response = await fetch(datasetUrl, {
       headers: { Accept: "application/json" },
       cf: { cacheTtl: 21600, cacheEverything: true },
