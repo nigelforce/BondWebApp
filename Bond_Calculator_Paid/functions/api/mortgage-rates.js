@@ -45,6 +45,81 @@ export async function onRequestGet({ request }) {
     return Response.json({ error: "A valid country code and name are required" }, { status: 400, headers });
   }
   try {
+    // New Zealand: calculate a benchmark from published 1-year standard
+    // residential rates. Exclude special/discounted and non-standard products.
+    if (code === "NZ" || code3 === "NZL" || normalize(countryName) === "newzealand") {
+      const nzResponse = await fetch("https://www.ratesapi.nz/api/v1/mortgage-rates?termInMonths=12", {
+        headers: { Accept: "application/json" },
+        cf: { cacheTtl: 14400, cacheEverything: true },
+      });
+      if (!nzResponse.ok) throw new Error("New Zealand mortgage-rate request failed");
+      const payload = await nzResponse.json();
+      const institutions = Array.isArray(payload?.data) ? payload.data : [];
+      const institutionRates = [];
+      for (const institution of institutions) {
+        const standardRates = [];
+        for (const product of (Array.isArray(institution?.products) ? institution.products : [])) {
+          const productName = normalize(product?.name);
+          if (!productName.includes("standard") && !productName.includes("residential")) continue;
+          for (const item of (Array.isArray(product?.rates) ? product.rates : [])) {
+            const rate = Number(item?.rate);
+            if (item?.termInMonths === 12 && item?.rateType === "advertised" && Number.isFinite(rate) && rate > 0 && rate < 30) {
+              standardRates.push(rate);
+            }
+          }
+        }
+        if (standardRates.length) institutionRates.push(standardRates.reduce((sum, value) => sum + value, 0) / standardRates.length);
+      }
+      if (!institutionRates.length) throw new Error("No published standard 1-year New Zealand mortgage rates found");
+      const rate = Math.round((institutionRates.reduce((sum, value) => sum + value, 0) / institutionRates.length) * 100) / 100;
+      const date = String(payload?.lastUpdated || payload?.timestamp || "");
+      const parsedDate = Date.parse(date);
+      return Response.json({
+        rate,
+        date,
+        source: "Rates API NZ (average of published standard 1-year residential mortgage rates)",
+        sourceUrl: "https://www.ratesapi.nz/api/v1/mortgage-rates?termInMonths=12",
+        attribution: "Rates API NZ; underlying rates collected from financial institutions' published rate pages. Individual rates and eligibility may vary.",
+        attributionUrl: "https://www.ratesapi.nz/about",
+        attributionLabel: "Data source and methodology",
+        rateType: "Indicative average of advertised 1-year standard residential rates; excludes products labelled special or first-home",
+        available: true,
+        country: "NZ",
+        stale: !Number.isFinite(parsedDate) || Date.now() - parsedDate > 14 * 86400000,
+      }, { headers });
+    }
+    // Canada is not covered by FiatMap. Use the Bank of Canada's weekly
+    // conventional 5-year posted mortgage rate (series V80691335).
+    if (code === "CA" || code3 === "CAN" || normalize(countryName) === "canada") {
+      const caResponse = await fetch("https://www.bankofcanada.ca/valet/observations/V80691335/json?recent=1", {
+        headers: { Accept: "application/json" },
+        cf: { cacheTtl: 21600, cacheEverything: true },
+      });
+      if (!caResponse.ok) throw new Error("Bank of Canada mortgage-rate request failed");
+      const payload = await caResponse.json();
+      const observations = payload?.observations || [];
+      const observation = [...observations].reverse().find((item) => {
+        const value = Number(item?.V80691335?.v);
+        return item?.d && Number.isFinite(value) && value > 0 && value <= 100;
+      });
+      if (!observation) throw new Error("No valid Bank of Canada 5-year mortgage-rate observation found");
+      const rate = Number(observation.V80691335.v);
+      const date = String(observation.d);
+      const parsedDate = Date.parse(date);
+      return Response.json({
+        rate,
+        date,
+        source: "Bank of Canada (conventional 5-year posted mortgage rate)",
+        sourceUrl: "https://www.bankofcanada.ca/rates/banking-and-financial-statistics/posted-interest-rates-offered-by-chartered-banks/",
+        attribution: "Bank of Canada — Valet API, series V80691335",
+        attributionUrl: "https://www.bankofcanada.ca/terms/",
+        attributionLabel: "Source and terms of use",
+        rateType: "5-year conventional posted mortgage rate (major chartered banks; posted rates are typically higher than negotiated borrower rates)",
+        available: true,
+        country: "CA",
+        stale: Number.isFinite(parsedDate) && Date.now() - parsedDate > 60 * 86400000,
+      }, { headers });
+    }
     const response = await fetch(datasetUrl, {
       headers: { Accept: "application/json" },
       cf: { cacheTtl: 21600, cacheEverything: true },
