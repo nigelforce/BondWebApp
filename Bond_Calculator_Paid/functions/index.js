@@ -85,7 +85,60 @@ function addAnalytics(page) {
   return page.replace("</head>", analytics + "</head>");
 }
 
-const freeCalculator = addAnalytics(addAmortisation(calculator));
+
+function addInstallOption(page) {
+  const installScript = `
+  <style>
+    #install-bondclarity {
+      position: fixed; right: 16px; bottom: 16px; z-index: 9999;
+      min-height: 48px; padding: 10px 16px; border: 0; border-radius: 999px;
+      background: #a64f3c; color: #fff; font: 650 15px system-ui, sans-serif;
+      box-shadow: 0 4px 18px #302c2930; cursor: pointer;
+    }
+    #install-bondclarity[hidden] { display: none; }
+  </style>
+  <button id="install-bondclarity" type="button">Install BondClarity</button>
+  <script>
+    (() => {
+      let installPrompt = null;
+      const button = document.getElementById("install-bondclarity");
+      if (!button) return;
+
+      window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        installPrompt = event;
+        button.hidden = false;
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installPrompt = null;
+        button.hidden = true;
+      });
+
+      button.addEventListener("click", async () => {
+        if (installPrompt) {
+          installPrompt.prompt();
+          await installPrompt.userChoice;
+          installPrompt = null;
+          return;
+        }
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        alert(isIOS
+          ? 'To install BondClarity: tap Share, then "Add to Home Screen".'
+          : 'To install BondClarity, open your browser menu and choose "Install app" or "Add to Home screen".');
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+        });
+      }
+    })();
+  </script>`;
+  return page.replace("</body>", installScript + "</body>");
+}
+
+const freeCalculator = addInstallOption(addAnalytics(addAmortisation(calculator)));
 const headers = {
   "Cache-Control": "public, max-age=300, s-maxage=300",
   "Content-Type": "text/html; charset=utf-8",
